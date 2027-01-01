@@ -38,7 +38,7 @@
 
     <view class="divider"></view>
 
-    <view class="section-title">配偶信息</text>
+    <view class="section-title">配偶信息</view>
 
     <view class="form-item">
       <text class="form-label">配偶</text>
@@ -55,7 +55,7 @@
 
     <view class="divider"></view>
 
-    <view class="section-title">子女信息</text>
+    <view class="section-title">子女信息</view>
 
     <view class="children-list">
       <view wx:for="{{children}}" wx:key="index" class="selected-person child-item">
@@ -91,7 +91,7 @@
       <view class="member-list">
         <view 
           wx:for="{{searchResults}}"
-          wx:key="_id"
+          wx:key="id"
           class="member-option"
           data-item="{{item}}"
           bindtap="confirmSelection"

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "repository": "witzwp/family-tree-miniprogram",
+  "issues": [
+    {
+      "number": 123,
+      "status": "needs_info",
+      "url": "https://github.com/witzwp/family-tree-miniprogram/issues/123",
+      "updatedAt": "1970-01-01T00:00:00.000Z",
+      "sourceHash": "<由 intake 计算>",
+      "clarificationRounds": 0,
+      "verifyAttempts": 0,
+      "history": [
+        {
+          "status": "needs_info",
+          "reasons": ["缺少 ## 验收标准"]
+        }
+      ]
+    }
+  ]
+}

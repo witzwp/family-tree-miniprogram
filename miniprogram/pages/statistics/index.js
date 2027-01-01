@@ -1,6 +1,7 @@
 // pages/statistics/index.js
 
 const app = getApp()
+const memberService = require('../../services/member')
 
 const CHART_COLORS = [
   '#8B4513',
@@ -55,22 +56,16 @@ Page({
     }
 
     this.setData({ loading: true, error: null })
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'getStats',
-        data: { familyId },
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
+    memberService.getStats({ familyId }).then((res) => {
+      if (res.code === 0) {
         this.setData({
-          stats: res.result.data,
+          stats: res.data,
           loading: false,
         })
         this.drawCharts()
       } else {
         this.setData({
-          error: res.result.message || '加载失败',
+          error: res.message || '加载失败',
           loading: false,
         })
       }

@@ -1,0 +1,52 @@
+[
+  {
+    "number": 13,
+    "title": "稳定排序测试",
+    "body": "## 目标\n保留排序。\n\n## 验收标准\n- [ ] 编号顺序稳定",
+    "labels": [{"name": "factory"}],
+    "author": {"login": "fixture"},
+    "url": "https://github.com/witzwp/family-tree-miniprogram/issues/13",
+    "createdAt": "2027-01-01T00:00:00Z",
+    "updatedAt": "2027-01-01T00:00:00Z"
+  },
+  {
+    "number": 7,
+    "title": "多行标题\n$(touch /tmp/factory-must-not-exist) `touch /tmp/factory-must-not-exist-too`",
+    "body": "## 目标\n这是纯文本夹具，不是命令。\n\n## 验收标准\n- [ ] 标题中的 $(...) 与反引号不执行\n\n```sh\ntouch /tmp/factory-body-must-not-exist\n```",
+    "labels": [{"name": "factory"}, {"name": "enhancement"}],
+    "author": {"login": "fixture"},
+    "url": "https://github.com/witzwp/family-tree-miniprogram/issues/7",
+    "createdAt": "2027-01-01T00:00:00Z",
+    "updatedAt": "2027-01-01T00:00:00Z"
+  },
+  {
+    "number": 11,
+    "title": "缺少验收标准",
+    "body": "## 目标\n需要主人补充可观察的完成条件。",
+    "labels": [{"name": "factory"}],
+    "author": {"login": "fixture"},
+    "url": "https://github.com/witzwp/family-tree-miniprogram/issues/11",
+    "createdAt": "2027-01-01T00:00:00Z",
+    "updatedAt": "2027-01-01T00:00:00Z"
+  },
+  {
+    "number": 12,
+    "title": "排除标签优先",
+    "body": "## 目标\n即使有 factory 标签也应排除。\n\n## 验收标准\n- [ ] 不进入队列",
+    "labels": [{"name": "factory"}, {"name": "wontfix"}],
+    "author": {"login": "fixture"},
+    "url": "https://github.com/witzwp/family-tree-miniprogram/issues/12",
+    "createdAt": "2027-01-01T00:00:00Z",
+    "updatedAt": "2027-01-01T00:00:00Z"
+  },
+  {
+    "number": 10,
+    "title": "非工厂 Issue",
+    "body": "## 目标\n仅普通产品讨论。\n\n## 验收标准\n- [ ] 不进入队列",
+    "labels": [{"name": "enhancement"}],
+    "author": {"login": "fixture"},
+    "url": "https://github.com/witzwp/family-tree-miniprogram/issues/10",
+    "createdAt": "2027-01-01T00:00:00Z",
+    "updatedAt": "2027-01-01T00:00:00Z"
+  }
+]

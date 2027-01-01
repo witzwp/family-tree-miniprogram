@@ -6,16 +6,33 @@
   </view>
 
   <view class="login-section">
-    <text class="login-title">微信一键登录</text>
-    <text class="login-desc">请授权微信登录，开始使用家谱功能</text>
+    <text class="login-title">微信登录</text>
+    <text class="login-desc">补充头像和昵称，开始使用家谱功能</text>
 
-    <button 
-      class="btn btn-primary login-btn" 
-      open-type="getUserInfo" 
-      bind:getuserinfo="onGetUserInfo"
+    <button class="avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+      <image
+        class="avatar-preview"
+        src="{{avatarUrl || '/images/default-avatar.png'}}"
+        mode="aspectFill"
+      ></image>
+      <text class="avatar-hint">点击设置头像</text>
+    </button>
+
+    <input
+      class="nickname-input"
+      type="nickname"
+      placeholder="请输入昵称"
+      value="{{nickname}}"
+      bindinput="onNicknameInput"
+      bindblur="onNicknameInput"
+    />
+
+    <button
+      class="btn btn-primary login-btn {{canSubmit ? '' : 'btn-disabled'}}"
+      bindtap="handleLogin"
+      loading="{{isLoading}}"
     >
-      <image class="wx-icon" src="/images/wechat.png"></image>
-      微信登录
+      登 录
     </button>
 
     <view class="privacy-tips">

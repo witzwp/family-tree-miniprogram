@@ -3,18 +3,43 @@
   "packOptions": {
     "ignore": [
       {
-        "type": "folder",
-        "value": "cloud"
+        "value": "node_modules",
+        "type": "folder"
       },
       {
-        "type": "file",
-        "value": "README.md"
+        "value": "coverage",
+        "type": "folder"
       },
       {
-        "type": "file",
-        "value": "SPEC.md"
+        "value": "docs",
+        "type": "folder"
+      },
+      {
+        "value": "__tests__",
+        "type": "folder"
+      },
+      {
+        "value": ".github",
+        "type": "folder"
+      },
+      {
+        "value": ".hermes",
+        "type": "folder"
+      },
+      {
+        "value": "README.md",
+        "type": "file"
+      },
+      {
+        "value": "SPEC.md",
+        "type": "file"
+      },
+      {
+        "value": "server",
+        "type": "folder"
       }
-    ]
+    ],
+    "include": []
   },
   "setting": {
     "urlCheck": false,
@@ -52,15 +77,22 @@
     "disableUseStrict": false,
     "minifyWXML": true,
     "showES6CompileOption": false,
-    "useCompilerPlugins": false
+    "useCompilerPlugins": false,
+    "compileWorklet": false,
+    "localPlugins": false,
+    "condition": false,
+    "swc": true,
+    "disableSWC": false
   },
   "compileType": "miniprogram",
-  "libVersion": "2.32.0",
-  "appid": "YOUR_APPID_HERE",
+  "libVersion": "3.16.1",
+  "appid": "wx3576228b88b69894",
   "projectname": "family-tree",
+  "miniprogramRoot": "miniprogram/",
   "condition": {},
   "editorSetting": {
     "tabIndent": "insertSpaces",
     "tabSize": 2
-  }
+  },
+  "simulatorPluginLibVersion": {}
 }

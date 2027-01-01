@@ -55,7 +55,7 @@
     <view class="relation-section">
       <text class="relation-title">父母</text>
       <view class="relation-list">
-        <view wx:if="{{relations.father}}" class="relation-item" data-id="{{relations.father._id}}" bindtap="goToMember">
+        <view wx:if="{{relations.father}}" class="relation-item" data-id="{{relations.father.id}}" bindtap="goToMember">
           <image class="avatar avatar-sm" src="{{relations.father.avatar || '/images/default-avatar.png'}}"></image>
           <view class="relation-info">
             <text class="relation-name">{{relations.father.name}}</text>
@@ -64,7 +64,7 @@
           <text class="arrow">></text>
         </view>
 
-        <view wx:if="{{relations.mother}}" class="relation-item" data-id="{{relations.mother._id}}" bindtap="goToMember">
+        <view wx:if="{{relations.mother}}" class="relation-item" data-id="{{relations.mother.id}}" bindtap="goToMember">
           <image class="avatar avatar-sm" src="{{relations.mother.avatar || '/images/default-avatar.png'}}"></image>
           <view class="relation-info">
             <text class="relation-name">{{relations.mother.name}}</text>
@@ -82,7 +82,7 @@
     <!-- 配偶 -->
     <view class="relation-section" wx:if="{{relations.spouse}}">
       <text class="relation-title">配偶</text>
-      <view class="relation-item" data-id="{{relations.spouse._id}}" bindtap="goToMember">
+      <view class="relation-item" data-id="{{relations.spouse.id}}" bindtap="goToMember">
         <image class="avatar avatar-sm" src="{{relations.spouse.avatar || '/images/default-avatar.png'}}"></image>
         <view class="relation-info">
           <text class="relation-name">{{relations.spouse.name}}</text>
@@ -97,9 +97,9 @@
       <view class="relation-list">
         <view 
           wx:for="{{relations.children}}"
-          wx:key="_id"
+          wx:key="id"
           class="relation-item"
-          data-id="{{item._id}}"
+          data-id="{{item.id}}"
           bindtap="goToMember"
         >
           <image class="avatar avatar-sm" src="{{item.avatar || '/images/default-avatar.png'}}"></image>
@@ -118,9 +118,9 @@
       <view class="relation-list">
         <view 
           wx:for="{{siblings}}"
-          wx:key="_id"
+          wx:key="id"
           class="relation-item"
-          data-id="{{item._id}}"
+          data-id="{{item.id}}"
           bindtap="goToMember"
         >
           <image class="avatar avatar-sm" src="{{item.avatar || '/images/default-avatar.png'}}"></image>

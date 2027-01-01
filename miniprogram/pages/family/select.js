@@ -1,6 +1,7 @@
 // pages/family/select.js
 
 const app = getApp()
+const familyService = require('../../services/family')
 
 Page({
   data: {
@@ -30,23 +31,20 @@ Page({
    */
   loadFamilies() {
     this.setData({ loading: true })
-    wx.cloud.callFunction({
-      name: 'family',
-      data: { action: 'getFamilies' },
-    }).then((res) => {
-      if (res.result.code === 0) {
+    familyService.getFamilies().then((res) => {
+      if (res.code === 0) {
         this.setData({
-          families: res.result.data,
+          families: res.data,
           loading: false,
         })
         // If no current family but families exist, auto-select first
-        if (!app.globalData.currentFamilyId && res.result.data.length > 0) {
-          this.switchFamily(res.result.data[0]._id)
+        if (!app.globalData.currentFamilyId && res.data.length > 0) {
+          this.switchFamily(res.data[0].id)
         }
       } else {
         this.setData({ loading: false })
         wx.showToast({
-          title: res.result.message || '加载失败',
+          title: res.message || '加载失败',
           icon: 'none',
         })
       }
@@ -146,30 +144,23 @@ Page({
     }
 
     wx.showLoading({ title: '创建中...' })
-    wx.cloud.callFunction({
-      name: 'family',
-      data: {
-        action: 'createFamily',
-        data: {
-          name: newFamilyName.trim(),
-          description: this.data.newFamilyDesc.trim(),
-        },
-      },
+    familyService.createFamily({
+      name: newFamilyName.trim(),
+      description: this.data.newFamilyDesc.trim(),
     }).then((res) => {
       wx.hideLoading()
-      if (res.result.code === 0) {
+      if (res.code === 0) {
         this.setData({ showCreateModal: false })
         wx.showToast({
           title: '创建成功',
           icon: 'success',
         })
         // Auto-switch to new family
-        const familyId = res.result.data.familyId
-        app.switchFamily(familyId)
+        app.switchFamily(res.data.id)
         this.loadFamilies()
       } else {
         wx.showToast({
-          title: res.result.message || '创建失败',
+          title: res.message || '创建失败',
           icon: 'none',
         })
       }

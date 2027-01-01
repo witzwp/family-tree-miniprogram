@@ -86,8 +86,8 @@
           class="member-item" 
           wx:for="{{item.members}}"
           wx:for-item="member"
-          wx:key="_id"
-          data-id="{{member._id}}"
+          wx:key="id"
+          data-id="{{member.id}}"
           bindtap="goToMemberDetail"
         >
           <image class="avatar avatar-sm" src="{{member.avatar || '/images/default-avatar.png'}}"></image>

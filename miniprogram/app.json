@@ -47,12 +47,10 @@
       }
     ]
   },
-  "cloud": true,
   "sitemapLocation": "sitemap.json",
   "lazyCodeLoading": "requiredComponents",
   "usingComponents": {
     "family-tree": "./components/family-tree/family-tree",
-    "member-card": "./components/member-card/member-card",
     "mindmap": "./components/mindmap/mindmap"
   }
 }

@@ -1,382 +1,254 @@
-# 家谱微信小程序 - 产品规格说明书
+# 家谱微信小程序 - 产品规格说明书 v2.0
 
 ## 📋 项目概述
 
-**项目名称**: 家族树 (FamilyTree)  
-**类型**: 微信小程序  
-**目标用户**: 家族成员（各年龄段）  
-**核心功能**: 成员信息登记 + 家谱可视化（脑图/树形图）
+**项目名称**: 家族树 (FamilyTree)
+**类型**: 微信小程序
+**目标用户**: 家族成员（各年龄段）
+**核心功能**: 成员信息登记 + 家谱可视化（树形图 / 脑图 / 时间轴）
 
 ### 核心价值
-- 收集和保存家族历史与成员信息
+- 收集和保存家族历史与成员信息（数据自主：自有服务器、自有数据库，随时备份导出）
 - 可视化展示家族关系和辈分结构
 - 便于家族成员间相互了解和联系
 
 ---
 
+## ✅ v2.0 关键决策（已定案）
+
+| 待决项 | v1.0 状态 | v2.0 定案 |
+|--------|-----------|-----------|
+| 前端框架 | 原生 vs Taro | **原生小程序**（包体小、无构建依赖） |
+| 后端方案 | 云开发 vs 自建 | **自建后端**：Node.js + Express + SQLite，REST API |
+| 家谱图库 | 自研 Canvas vs 图表库 | 自研 Canvas（树形）+ F6 预打包 bundle（脑图） |
+| 多家族支持 | 未定 | **支持**，一个用户可属于多个家族，可切换 |
+| 代录入 | 未定 | **支持**，可为已故长辈 / 无微信亲属录入 |
+| 用户登录 | 一键授权 | `wx.login` code2session + 头像昵称补充 |
+
+**为什么自建后端**：数据完全自主（家谱数据是家族资产，不应锁定在云平台）；
+SQLite 单文件数据库，备份 = 复制一个文件；无云开发套餐费用与配额限制。
+
+---
+
 ## 🎯 功能需求
 
-### 1. 用户登录与身份验证
-- 微信小程序一键登录（获取微信用户信息）
-- 首次使用需完成实名登记
-- 已登记用户自动识别
+### 1. 用户登录与身份
+- `wx.login` 获取 code → 后端 code2session 换取 openid → 签发会话 token
+- 首次使用需完成实名登记（真实姓名，用于家谱）
+- 已登记用户自动识别并进入家谱首页
+- 头像、昵称可随时修改（新接口：chooseAvatar 按钮 + nickname 输入框）
 
 ### 2. 个人信息登记
 **首次进入流程**:
 1. 欢迎页 + 简介
-2. 填写基本信息:
-   - 姓名（真实姓名）
-   - 性别
-   - 出生日期
-   - 籍贯/现居地
-   - 联系电话（可选）
-   - 微信号（可选）
-3. 关联家族关系:
-   - 父亲（姓名/选择已有成员）
-   - 母亲（姓名/选择已有成员）
-   - 配偶（如有，选择已有成员或登记）
-   - 子女（如有，选择已有成员或后续添加）
-4. 上传头像（可选）
-5. 个人简介/备注（可选）
+2. 填写基本信息：姓名（真实）、性别、出生日期、籍贯/现居地、联系电话（可选）、微信号（可选）、头像（可选）、简介（可选）
+3. 关联家族关系：父亲 / 母亲 / 配偶 / 子女（搜索已有成员或新建）
+4. 完成登记 → 进入家谱首页
 
-### 3. 家谱可视化
-**已登记用户进入直接显示家谱**:
-- **树形视图**: 传统的家谱树结构，从上到下按辈分排列
-- **脑图视图**: 以当前用户为中心发散展示（类似思维导图）
-- **列表视图**: 按辈分或字母排序的列表
-
-**交互功能**:
-- 点击成员查看详情
-- 缩放/拖拽浏览大家族
-- 搜索成员
-- 筛选（按辈分、按分支等）
+### 3. 家谱可视化（首页）
+- **树形视图**：传统家谱树，按辈分自上而下
+- **脑图视图**：以当前成员为中心发散（F6 mindmap 布局）
+- **时间轴视图**：按出生年份排列家族成员
+- 交互：点按查看详情、缩放拖拽、切换中心成员
 
 ### 4. 成员详情页
-- 头像 + 基本信息
-- 家族关系图谱（父母、配偶、子女、兄弟姐妹）
-- 联系方式（如本人授权显示）
-- 编辑入口（仅自己可编辑）
+- 头像 + 基本信息 + 辈分标签
+- 关系图谱：父母、配偶、子女、兄弟姐妹
+- 联系方式（仅家族成员可见）
+- 编辑入口（创建者或本人）
 
-### 5. 家族管理功能
-- 添加/编辑家庭成员
-- 关系修正申请（如发现信息错误可申请修改）
-- 邀请成员（分享小程序给家族群）
+### 5. 家族管理
+- 创建 / 加入多个家族，随时切换当前家族
+- 添加 / 编辑成员（支持代录入已故长辈）
+- 删除成员：有子女的成员不可删除
+- 邀请：分享小程序码 / 海报给家族群
 
 ### 6. 数据统计
-- 家族总人数
-- 辈分统计
-- 地域分布
-- 生日提醒
+- 总人数、辈分分布、性别比例、地域分布
+- 姓氏 TOP10、平均年龄子女数、出生年份跨度
+- 生日提醒（客户端基于生日数据计算）
 
 ---
 
-## 🔄 用户流程
+## 🗄️ 数据模型（SQLite）
 
+### users — 用户表
+```sql
+id            INTEGER PRIMARY KEY AUTOINCREMENT
+openid        TEXT UNIQUE NOT NULL      -- 微信 OpenID
+unionid       TEXT
+avatar_url    TEXT
+nickname      TEXT
+created_at    TEXT DEFAULT (datetime('now'))
+updated_at    TEXT
+last_login_at TEXT
 ```
-┌─────────────────┐
-│   打开小程序     │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐     ┌─────────────────┐
-│  已登记用户？    │────▶│   显示家谱首页   │
-└────────┬────────┘ 是   └─────────────────┘
-         │ 否
-         ▼
-┌─────────────────┐
-│   欢迎引导页     │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  填写个人信息    │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  关联家族关系    │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│   完成登记       │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│   显示家谱首页   │
-└─────────────────┘
+
+### sessions — 会话表
+```sql
+id         INTEGER PRIMARY KEY AUTOINCREMENT
+token      TEXT UNIQUE NOT NULL        -- 随机 32 字节 hex
+user_id    INTEGER NOT NULL REFERENCES users(id)
+created_at TEXT DEFAULT (datetime('now'))
+expires_at TEXT NOT NULL
 ```
+
+### families — 家族表
+```sql
+id          INTEGER PRIMARY KEY AUTOINCREMENT
+name        TEXT NOT NULL
+description TEXT
+root_member_id INTEGER                  -- 始祖成员
+created_by  INTEGER REFERENCES users(id)
+created_at  TEXT DEFAULT (datetime('now'))
+```
+
+### family_members — 家族成员关联表
+```sql
+id         INTEGER PRIMARY KEY AUTOINCREMENT
+family_id  INTEGER NOT NULL REFERENCES families(id)
+member_id  INTEGER NOT NULL REFERENCES members(id)
+user_id    INTEGER REFERENCES users(id)  -- 关联的登录用户（可为空=代录入）
+role       TEXT DEFAULT 'member'         -- admin / member
+joined_at  TEXT DEFAULT (datetime('now'))
+UNIQUE(family_id, member_id)
+```
+
+### members — 成员表
+```sql
+id               INTEGER PRIMARY KEY AUTOINCREMENT
+family_id        INTEGER NOT NULL REFERENCES families(id)
+user_id          INTEGER REFERENCES users(id)   -- 本人登录账号（可为空）
+name             TEXT NOT NULL
+gender           TEXT                            -- male / female
+birth_date       TEXT                            -- YYYY-MM-DD
+death_date       TEXT                            -- 已故成员
+birthplace       TEXT
+current_location TEXT
+phone            TEXT
+wechat_id        TEXT
+avatar           TEXT
+bio              TEXT
+father_id        INTEGER REFERENCES members(id)
+mother_id        INTEGER REFERENCES members(id)
+spouse_id        INTEGER REFERENCES members(id)
+generation       INTEGER DEFAULT 1               -- 辈分（自动计算）
+created_by       INTEGER REFERENCES users(id)
+updated_by       INTEGER REFERENCES users(id)
+is_verified      INTEGER DEFAULT 0
+created_at       TEXT DEFAULT (datetime('now'))
+updated_at       TEXT
+```
+
+> **已知限制**：配偶为单对单字段（`spouse_id`），不支持一人多段婚姻关系；
+> 再婚、多配偶场景 v2.x 通过关系边表升级。
 
 ---
 
-## 🗄️ 数据模型
+## 🔌 API 设计（REST，统一响应包 `{ code, message, data }`）
 
-### 用户表 (users)
-```json
-{
-  "_id": "ObjectId",
-  "wxOpenId": "string",           // 微信OpenID
-  "wxUnionId": "string",          // 微信UnionID
-  "avatarUrl": "string",          // 微信头像
-  "nickname": "string",           // 微信昵称
-  "createdAt": "DateTime",
-  "updatedAt": "DateTime"
-}
+认证方式：`Authorization: Bearer <token>`（除登录接口外）。
+
+### 认证
+```
+POST /api/auth/login        { code, avatarUrl?, nickName? } → { token, user }
+GET  /api/auth/status       → { isLoggedIn, isRegistered, userInfo, memberInfo }
+PUT  /api/auth/profile      { avatarUrl?, nickName? }
 ```
 
-### 成员表 (members)
-```json
-{
-  "_id": "ObjectId",
-  "userId": "ObjectId",           // 关联用户ID（可为空，代录入）
-  "name": "string",               // 真实姓名
-  "gender": "enum: male/female",
-  "birthDate": "Date",
-  "deathDate": "Date",            // 已故成员
-  "birthplace": "string",         // 籍贯
-  "currentLocation": "string",    // 现居地
-  "phone": "string",
-  "wechatId": "string",
-  "avatar": "string",             // 头像URL
-  "bio": "string",                // 简介
-  "fatherId": "ObjectId",         // 父亲ID
-  "motherId": "ObjectId",         // 母亲ID
-  "spouseId": "ObjectId",         // 配偶ID
-  "generation": "number",         // 辈分（自动计算）
-  "createdBy": "ObjectId",        // 创建者
-  "updatedBy": "ObjectId",        // 最后更新者
-  "isVerified": "boolean",        // 信息已核实
-  "createdAt": "DateTime",
-  "updatedAt": "DateTime"
-}
+### 成员
+```
+GET    /api/members/search?familyId=&keyword=&generation=&gender=&limit=&fuzzy=
+POST   /api/members                 创建成员
+GET    /api/members/:id             详情（含 relations: 父母/配偶/子女）
+PUT    /api/members/:id             更新
+DELETE /api/members/:id             删除（有子女禁止）
+GET    /api/members/tree?familyId=&rootId=&depth=   家谱树
+GET    /api/members/stats?familyId= 家族统计
 ```
 
-### 家族表 (families)
-```json
-{
-  "_id": "ObjectId",
-  "name": "string",               // 家族名称（如"张氏家谱"）
-  "description": "string",        // 家族简介
-  "rootAncestorId": "ObjectId",   // 始祖ID
-  "adminIds": ["ObjectId"],       // 管理员
-  "memberCount": "number",
-  "createdAt": "DateTime"
-}
+### 家族
+```
+GET  /api/families                  我加入的家族列表
+POST /api/families                  创建家族 { name, description? }
+GET  /api/families/:id              家族详情
+POST /api/families/:id/join
+POST /api/families/:id/leave
 ```
 
-### 家族成员关联表 (family_members)
-```json
-{
-  "_id": "ObjectId",
-  "familyId": "ObjectId",
-  "memberId": "ObjectId",
-  "role": "enum: admin/member",
-  "joinedAt": "DateTime"
-}
-```
+### 错误码
+| code | 含义 |
+|------|------|
+| 0 | 成功 |
+| 401 | 未登录 / token 失效 |
+| 403 | 无权限（非家族成员） |
+| 404 | 资源不存在 |
+| -1 | 业务错误（message 说明） |
 
 ---
 
-## 🛠️ 技术栈
+## 🛠️ 技术栈（定案）
 
-### 前端
-- **框架**: 微信小程序原生 / Taro 3.x (React/Vue)
-- **UI 组件库**: Vant Weapp / Taro UI
-- **图表库**: 
-  - 家谱树: D3.js (via taro-d3) 或自定义 Canvas
-  - 脑图: @antv/g6 适配小程序版本
+### 前端（`miniprogram/`）
+- 微信小程序原生框架，无构建步骤
+- 自研 Canvas 家谱树组件（`components/family-tree`）
+- F6 脑图：`libs/f6.js` 预打包 UMD bundle（本地内置，绕过 npm 构建限制）
+- 网络层：`utils/request.js` + `services/`（页面不直接发请求）
 
-### 后端
-- **云开发**: 微信云开发（推荐，免服务器运维）
-  - 云函数 (Node.js)
-  - 云数据库 (MongoDB)
-  - 云存储（头像、图片）
-- **或自建服务器**:
-  - Node.js + Express / NestJS
-  - MongoDB / PostgreSQL
-  - Redis (缓存)
+### 后端（`server/`）
+- Node.js ≥ 20 + Express 4
+- better-sqlite3（同步 API、零运维、WAL 模式）
+- 认证：code2session + 数据库会话表（Bearer token）
+- 测试：jest + supertest（API 端到端）
 
-### 其他服务
-- 微信登录 SDK
-- 短信服务（可选，验证手机号）
+### 部署
+- 单进程 systemd / pm2 托管；SQLite 文件每日备份
+- 反向代理：nginx / Caddy 终结 HTTPS（小程序正式环境要求 HTTPS + 域名备案）
 
 ---
 
-## 📱 页面设计
+## 📱 页面清单（13 页，路径不变）
 
-### 1. 欢迎/引导页 (pages/welcome/index)
-- 家族Logo/名称
-- 简介文案
-- "开始登记" 按钮
-
-### 2. 个人信息登记页 (pages/register/profile)
-- 表单：姓名、性别、出生日期、籍贯、现居地
-- 日期选择器
-- 地区选择器
-
-### 3. 关系登记页 (pages/register/relations)
-- 搜索/选择父亲
-- 搜索/选择母亲
-- 添加配偶
-- 添加子女
-- "暂不清楚，后续补充" 选项
-
-### 4. 家谱首页 (pages/family/tree)
-- 顶部：家族名称 + 统计信息
-- 主体：家谱树/脑图可视化
-- 底部：切换视图模式（树形/脑图/列表）
-- 悬浮按钮：添加成员、搜索
-
-### 5. 成员详情页 (pages/member/detail)
-- 头像 + 姓名 + 辈分标签
-- 基本信息卡片
-- 关系图谱（小图）
-- 联系方式（权限控制）
-- 编辑按钮（仅自己）
-
-### 6. 添加成员页 (pages/member/add)
-- 类似登记页，但可代录入
-- 选择关联关系
-
-### 7. 搜索页 (pages/search/index)
-- 搜索框
-- 搜索结果列表
-- 筛选条件（辈分、分支等）
-
-### 8. 个人中心 (pages/user/index)
-- 我的信息
-- 我的家族
-- 邀请成员
-- 设置
-
----
-
-## 🔌 API 设计
-
-### 用户相关
-```
-POST /api/login          # 微信登录
-GET  /api/user/profile   # 获取当前用户信息
-PUT  /api/user/profile   # 更新用户信息
-```
-
-### 成员相关
-```
-GET    /api/members              # 获取成员列表
-POST   /api/members              # 创建成员
-GET    /api/members/:id          # 获取成员详情
-PUT    /api/members/:id          # 更新成员信息
-DELETE /api/members/:id          # 删除成员（管理员）
-GET    /api/members/:id/tree     # 获取成员家谱树
-GET    /api/members/:id/siblings # 获取兄弟姐妹
-GET    /api/members/:id/children # 获取子女
-```
-
-### 家族相关
-```
-GET    /api/families/:id         # 获取家族信息
-GET    /api/families/:id/members # 获取家族所有成员
-GET    /api/families/:id/stats   # 家族统计
-POST   /api/families/:id/invite  # 邀请成员
-```
-
----
-
-## 📊 家谱树算法
-
-### 辈分计算
-```javascript
-function calculateGeneration(member, rootGeneration = 1) {
-  if (!member.fatherId && !member.motherId) {
-    return rootGeneration;
-  }
-  // 递归计算，取父母辈分 + 1
-  const parentGen = getParentGeneration(member);
-  return parentGen + 1;
-}
-```
-
-### 树形布局算法
-- 使用 Reingold-Tilford 树布局算法
-- 考虑多配偶情况（横向扩展）
-- 支持缩放和平移
+| 页面 | 说明 |
+|------|------|
+| pages/welcome/index | 欢迎引导 |
+| pages/login/index | 登录（wx.login + 头像昵称） |
+| pages/register/profile | 基本信息登记 |
+| pages/register/relations | 关系登记 |
+| pages/family/tree | 家谱首页（树形/脑图） |
+| pages/family/select | 家族切换/创建 |
+| pages/family/timeline | 时间轴视图 |
+| pages/member/detail | 成员详情 |
+| pages/member/add | 添加成员 |
+| pages/member/edit | 编辑成员 |
+| pages/search/index | 搜索 |
+| pages/statistics/index | 统计 |
+| pages/user/index | 个人中心 |
 
 ---
 
 ## 🔒 隐私与安全
 
-- 敏感信息（手机号、微信号）仅对家族成员可见
-- 可设置信息可见范围（仅本人/仅亲属/全部成员）
-- 修改关键信息需管理员审核
-- 数据备份机制
+- 手机号、微信号仅同家族成员可见（API 层过滤）
+- 密码不存在：微信 openid 即身份，token 30 天过期、可吊销
+- 所有写接口校验家族成员身份（防止越权改他人家族数据）
+- SQLite 文件 + 上传图片目录纳入每日备份
+- **密钥管理**：AppSecret 只存服务器环境变量，绝不进 git
 
 ---
 
 ## 📅 开发计划
 
-### Phase 1 - MVP (2-3周)
-- [ ] 小程序框架搭建
-- [ ] 微信登录
-- [ ] 个人信息登记
-- [ ] 基础家谱树展示
-
-### Phase 2 - 核心功能 (2-3周)
-- [ ] 家族关系录入
-- [ ] 家谱可视化优化
-- [ ] 成员搜索
-- [ ] 成员详情页
-
-### Phase 3 - 增强功能 (2周)
-- [ ] 脑图视图
-- [ ] 数据统计
-- [ ] 邀请分享
-- [ ] 数据导出
-
-### Phase 4 - 优化迭代 (持续)
-- [ ] 性能优化
-- [ ] UI 美化
-- [ ] 用户反馈
+| 阶段 | 内容 | 状态 |
+|------|------|------|
+| v2.0 重构 | SPEC 重定义、自建后端（Express+SQLite）、前端服务层改造、移除云开发 | 进行中 |
+| v2.1 | 成员多配偶关系边表、家族公告、操作日志 | 待规划 |
+| v2.2 | 生日提醒推送、数据导出 Excel/PDF、分享海报 | 待规划 |
+| v2.3 | 家族相册 / 事迹文章（长辈生平） | 待规划 |
 
 ---
 
-## 📁 项目结构
-
-```
-family-tree-miniprogram/
-├── src/
-│   ├── pages/
-│   │   ├── welcome/
-│   │   ├── register/
-│   │   ├── family/
-│   │   ├── member/
-│   │   ├── search/
-│   │   └── user/
-│   ├── components/
-│   │   ├── family-tree/
-│   │   ├── member-card/
-│   │   └── relation-picker/
-│   ├── utils/
-│   ├── services/
-│   └── app.
-├── cloud/
-│   └── functions/
-├── docs/
-└── README.md
-```
-
----
-
-## 📝 待决策事项
-
-1. **技术选型**: 原生小程序 vs Taro?
-2. **后端方案**: 微信云开发 vs 自建服务器?
-3. **家谱图库**: 自研 Canvas  vs 现有图表库适配?
-4. **多家族支持**: 是否支持一个用户属于多个家族?
-5. **代录入功能**: 是否允许为已故长辈录入信息?
-
----
-
-**文档版本**: v1.0  
-**创建日期**: 2026-03-03  
+**文档版本**: v2.0
+**创建日期**: 2026-03-03
+**重大更新**: 2026-12-26 — 产品重定义（自建后端定案）
 **作者**: Winston Zhang

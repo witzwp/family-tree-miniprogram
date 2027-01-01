@@ -1,0 +1,33 @@
+# 动态队列与分派卡：仅本机事实源，不提交、不跨 worktree 共享。
+state/*.json
+state/*.lock
+state/intake/
+cards/*.md
+cards/early-run/
+artifacts/*
+!artifacts/README.md
+reports/*.jsonl
+reports/*.json
+reports/*.md
+!reports/README.md
+
+# 本地敏感文件与生成物不进入工厂提交。
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.log
+*.pem
+*.key
+uploads/
+coverage/
+node_modules/
+
+# 可复现夹具、说明与模板保留在版本控制中。
+!cards/README.md
+!state/*.example.json
+!tests/fixtures/
+!templates/

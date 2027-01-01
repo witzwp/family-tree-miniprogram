@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "repository": "witzwp/family-tree-miniprogram",
+  "baseBranch": "factory/v2-local-baseline",
+  "productBaselineCommit": "97eb70eafe57daf7bbbdd5cd42b0616e01b67496",
+  "baselineWorktree": "/Users/wizhang/factory/family-tree-miniprogram",
+  "workerBaseRef": "factory/v2-local-baseline",
+  "issueLimit": 100,
+  "factoryLabel": "factory",
+  "excludedLabels": ["wontfix", "duplicate", "invalid"],
+  "githubWritesEnabled": false,
+  "unattendedImplementationEnabled": false,
+  "maxClarificationRounds": 2,
+  "maxVerifyFixAttempts": 3,
+  "upstream": {
+    "repository": "https://github.com/witzwp/orca-software-factory",
+    "verifiedCommit": "d6552751c49964c1eb2c7b87f494f2fd6f41d1dc"
+  }
+}

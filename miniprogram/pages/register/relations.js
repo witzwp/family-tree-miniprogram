@@ -1,5 +1,6 @@
 // pages/register/relations.js
 const app = getApp()
+const memberService = require('../../services/member')
 
 Page({
   data: {
@@ -32,15 +33,9 @@ Page({
     const familyId = app.globalData.currentFamilyId
     if (!familyId) return
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: { familyId },
-      },
-    }).then(res => {
-      if (res.result.code === 0) {
-        this.setData({ allMembers: res.result.data })
+    memberService.search({ familyId }).then(res => {
+      if (res.code === 0) {
+        this.setData({ allMembers: res.data })
       }
     })
   },
@@ -117,25 +112,31 @@ Page({
 
     const memberData = {
       ...profileData,
-      fatherId: father?._id || null,
-      motherId: mother?._id || null,
-      spouseId: spouse?._id || null,
-      childrenIds: children.map(c => c._id)
+      fatherId: father?.id || null,
+      motherId: mother?.id || null,
+      spouseId: spouse?.id || null,
     }
 
     wx.showLoading({ title: '保存中...' })
 
-    // 创建成员
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'create',
-        data: memberData
+    // 创建成员，并回写配偶/子女的关联
+    memberService.create(memberData).then(res => {
+      if (res.code !== 0) return res
+
+      const myId = res.data.id
+      const tasks = []
+      if (spouse) {
+        tasks.push(memberService.update(spouse.id, { spouseId: myId }))
       }
+      const parentField = profileData.gender === 'male' ? 'fatherId' : 'motherId'
+      for (const child of children) {
+        tasks.push(memberService.update(child.id, { [parentField]: myId }))
+      }
+      return Promise.all(tasks).then(() => res)
     }).then(res => {
       wx.hideLoading()
 
-      if (res.result.code === 0) {
+      if (res && res.code === 0) {
         // 清理临时数据
         wx.removeStorageSync('profileData')
 
@@ -151,8 +152,8 @@ Page({
         setTimeout(() => {
           wx.switchTab({ url: '/pages/family/tree' })
         }, 1500)
-      } else {
-        wx.showToast({ title: res.result.message, icon: 'none' })
+      } else if (res) {
+        wx.showToast({ title: res.message, icon: 'none' })
       }
     }).catch(err => {
       wx.hideLoading()

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "issueNumber": 123,
+  "stage": "needs_info",
+  "clarificationRounds": 0,
+  "verifyAttempts": 0,
+  "implementation": null,
+  "verification": [],
+  "mergeApproval": null,
+  "mergedCommit": null,
+  "writebackApproval": null,
+  "history": []
+}
