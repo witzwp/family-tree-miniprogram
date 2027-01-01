@@ -7,7 +7,7 @@
 - 基线工作区：`/Users/wizhang/orca/workspaces/family-tree-miniprogram/family-tree-v2-local-baseline`
 - 本地分支：`witzwp/v2-local-baseline`
 - 产品提交：`97eb70eafe57daf7bbbdd5cd42b0616e01b67496`
-- 工厂提交：见本提交 `git log -1`，产品提交之后创建。
+- 工厂提交：`5d24da90060c71593941347076b1b6d815164904`（后续仅补充说明文件忽略例外，不改变上述产品基线）。
 - 原工厂：`/Users/wizhang/orca/workspaces/family-tree-miniprogram/family-tree-issue-factory` 仅作为静态源读取，未提交或清理。
 - 主检出 `/Users/wizhang/hermes/family-tree-miniprogram` 仍为 `main` / `b8691884e7d14c0b49777f830f04eecc53261779`，与 `origin/main` 同步；其未提交重构仍保留。
 

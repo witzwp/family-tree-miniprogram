@@ -8,7 +8,7 @@
 - 产品基线提交：`97eb70eafe57daf7bbbdd5cd42b0616e01b67496`，从主检出的未提交 v2 重构白名单复制，保留原生小程序、Express/SQLite 后端与静态资源，删除旧云开发。
 - 工作区：`/Users/wizhang/orca/workspaces/family-tree-miniprogram/family-tree-v2-local-baseline`。
 - 第二个本地提交为本工厂叠加层。仅允许本地提交；不 push、不建 PR、不写 Issue/标签/指派人。
-- 主检出保持未提交状态，未 stash/reset/clean。动态 `state/cards/artifacts/reports` 不继承旧工厂结果，全部忽略。
+- 主检出保持未提交状态，未 stash/reset/clean。动态 `state/cards/artifacts/reports` 不继承旧工厂结果，均忽略，目录内静态 README 除外。
 
 ## 技术栈与验证
 

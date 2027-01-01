@@ -4,10 +4,12 @@ state/*.lock
 state/intake/
 cards/*.md
 cards/early-run/
-artifacts/
+artifacts/*
+!artifacts/README.md
 reports/*.jsonl
 reports/*.json
 reports/*.md
+!reports/README.md
 
 # 本地敏感文件与生成物不进入工厂提交。
 .env
