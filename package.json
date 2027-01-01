@@ -1,5 +1,17 @@
 {
+  "name": "family-tree-miniprogram",
+  "private": true,
+  "scripts": {
+    "test": "jest",
+    "server": "npm --prefix server run dev",
+    "server:start": "npm --prefix server start",
+    "server:seed": "npm --prefix server run seed",
+    "test:server": "npm --prefix server test"
+  },
   "devDependencies": {
     "jest": "^30.4.2"
+  },
+  "jest": {
+    "roots": ["<rootDir>/__tests__"]
   }
 }

@@ -6,6 +6,7 @@ const MAX_RECENT_SEARCHES = 10
 const MAX_SUGGESTIONS = 8
 
 const app = getApp()
+const memberService = require('../../services/member')
 
 Page({
   data: {
@@ -72,16 +73,10 @@ Page({
       return
     }
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: this.buildSearchData({ limit: 10 }),
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
+    memberService.search(this.buildSearchData({ limit: 10 })).then((res) => {
+      if (res.code === 0) {
         this.setData({
-          recentMembers: res.result.data.slice(0, 8),
+          recentMembers: res.data.slice(0, 8),
         })
       }
     })
@@ -167,19 +162,13 @@ Page({
       return
     }
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: this.buildSearchData({
-          keyword: keyword.trim(),
-          limit: MAX_SUGGESTIONS,
-          fuzzy: true,
-        }),
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        const suggestions = res.result.data.map((item) => ({
+    memberService.search(this.buildSearchData({
+      keyword: keyword.trim(),
+      limit: MAX_SUGGESTIONS,
+      fuzzy: true,
+    })).then((res) => {
+      if (res.code === 0) {
+        const suggestions = res.data.map((item) => ({
           ...item,
           highlightedName: this.highlightMatch(item.name, keyword.trim()),
         }))
@@ -258,20 +247,15 @@ Page({
       suggestions: [],
     })
     this.saveRecentSearch(keyword)
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: this.buildSearchData({
-          keyword: keyword.trim(),
-          filters,
-          limit: 20,
-          fuzzy: true,
-        }),
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        const results = res.result.data.map((item) => ({
+    memberService.search(this.buildSearchData({
+      keyword: keyword.trim(),
+      generation: filters && filters.generation,
+      gender: filters && filters.gender,
+      limit: 20,
+      fuzzy: true,
+    })).then((res) => {
+      if (res.code === 0) {
+        const results = res.data.map((item) => ({
           ...item,
           highlightedName: this.highlightMatch(item.name, keyword.trim()),
         }))

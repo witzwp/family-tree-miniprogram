@@ -8,15 +8,15 @@
   <!-- 家族列表 -->
   <view class="family-list" wx:if="{{!loading}}">
     <view
-      class="family-card {{item._id === currentFamilyId ? 'active' : ''}}"
+      class="family-card {{item.id === currentFamilyId ? 'active' : ''}}"
       wx:for="{{families}}"
-      wx:key="_id"
-      data-id="{{item._id}}"
+      wx:key="id"
+      data-id="{{item.id}}"
       bindtap="onFamilyTap"
     >
       <view class="family-header">
         <text class="family-name">{{item.name}}</text>
-        <view class="active-badge" wx:if="{{item._id === currentFamilyId}}">
+        <view class="active-badge" wx:if="{{item.id === currentFamilyId}}">
           <text>使用中</text>
         </view>
       </view>

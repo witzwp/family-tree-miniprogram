@@ -30,3 +30,7 @@ dist/
 
 # 测试覆盖率
 coverage/
+
+# 自建后端
+server/data/
+server/.env

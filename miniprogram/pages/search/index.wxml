@@ -43,8 +43,8 @@
     <view
       class="suggestion-item"
       wx:for="{{suggestions}}"
-      wx:key="_id"
-      data-id="{{item._id}}"
+      wx:key="id"
+      data-id="{{item.id}}"
       data-name="{{item.name}}"
       bindtap="onSelectSuggestion"
     >
@@ -65,8 +65,8 @@
     <view
       class="result-item"
       wx:for="{{results}}"
-      wx:key="_id"
-      data-id="{{item._id}}"
+      wx:key="id"
+      data-id="{{item.id}}"
       bindtap="goToDetail"
     >
       <image class="avatar avatar-md" src="{{item.avatar || '/images/default-avatar.png'}}"></image>
@@ -128,8 +128,8 @@
       <view
         class="member-chip"
         wx:for="{{recentMembers}}"
-        wx:key="_id"
-        data-id="{{item._id}}"
+        wx:key="id"
+        data-id="{{item.id}}"
         bindtap="goToDetail"
       >
         {{item.name}}

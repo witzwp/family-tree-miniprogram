@@ -1,5 +1,6 @@
 // pages/member/add.js
 const app = getApp()
+const memberService = require('../../services/member')
 
 Page({
   data: {
@@ -83,21 +84,25 @@ Page({
     }
 
     // 如果选择了关系，关联到当前用户
+    let postUpdate = null
     if (relationIndex > 0) {
-      const myId = app.globalData.memberInfo?._id
+      const myId = app.globalData.memberInfo?.id
 
       if (myId) {
         const relationType = this.data.relationMap[relationIndex]
 
         switch (relationType) {
           case 'father':
-            memberData.childrenIds = [myId]
+            // 新成员是我的父亲：创建成功后回写我的 fatherId
+            postUpdate = { selfId: myId, field: 'fatherId' }
             break
           case 'mother':
-            memberData.childrenIds = [myId]
+            postUpdate = { selfId: myId, field: 'motherId' }
             break
           case 'spouse':
+            // 配偶关系双向：新成员记录我的 id，创建后回写我的 spouseId
             memberData.spouseId = myId
+            postUpdate = { selfId: myId, field: 'spouseId' }
             break
           case 'children':
             // 根据当前用户性别判断是父母哪一方
@@ -114,16 +119,24 @@ Page({
 
     wx.showLoading({ title: '添加中...' })
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'create',
-        data: memberData
+    memberService.create(memberData).then(res => {
+      if (res.code !== 0) {
+        wx.hideLoading()
+        wx.showToast({ title: res.message, icon: 'none' })
+        return null
       }
+      // 需要回写自己记录的关系（父亲/母亲/配偶）
+      if (postUpdate) {
+        return memberService.update(postUpdate.selfId, {
+          [postUpdate.field]: res.data.id,
+        }).then(() => res)
+      }
+      return res
     }).then(res => {
+      if (!res) return
       wx.hideLoading()
 
-      if (res.result.code === 0) {
+      if (res.code === 0) {
         wx.showToast({
           title: '添加成功',
           icon: 'success'
@@ -133,7 +146,7 @@ Page({
           wx.navigateBack()
         }, 1500)
       } else {
-        wx.showToast({ title: res.result.message, icon: 'none' })
+        wx.showToast({ title: res.message, icon: 'none' })
       }
     }).catch(err => {
       wx.hideLoading()

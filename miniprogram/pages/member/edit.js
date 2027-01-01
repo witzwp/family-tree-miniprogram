@@ -1,4 +1,6 @@
 // pages/member/edit.js
+const memberService = require('../../services/member')
+
 Page({
   data: {
     memberId: null,
@@ -26,15 +28,9 @@ Page({
 
   // 加载成员数据
   loadMemberData(id) {
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'get',
-        data: { id }
-      }
-    }).then(res => {
-      if (res.result.code === 0) {
-        const member = res.result.data
+    memberService.get(id).then(res => {
+      if (res.code === 0) {
+        const member = res.data
         this.setData({
           avatar: member.avatar || '',
           name: member.name || '',
@@ -108,22 +104,16 @@ Page({
 
     wx.showLoading({ title: '保存中...' })
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'update',
-        data: updateData
-      }
-    }).then(res => {
+    memberService.update(memberId, updateData).then(res => {
       wx.hideLoading()
 
-      if (res.result.code === 0) {
+      if (res.code === 0) {
         wx.showToast({ title: '保存成功', icon: 'success' })
         setTimeout(() => {
           wx.navigateBack()
         }, 1500)
       } else {
-        wx.showToast({ title: res.result.message, icon: 'none' })
+        wx.showToast({ title: res.message, icon: 'none' })
       }
     }).catch(err => {
       wx.hideLoading()

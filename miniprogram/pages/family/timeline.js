@@ -1,6 +1,7 @@
 // pages/family/timeline.js
 
 const app = getApp()
+const memberService = require('../../services/member')
 
 const YEAR_STEP = 10
 const MIN_YEAR_RANGE = 80
@@ -56,15 +57,9 @@ Page({
 
     this.setData({ loading: true, error: null })
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: { familyId },
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        const members = this.processMembers(res.result.data || [])
+    memberService.search({ familyId }).then((res) => {
+      if (res.code === 0) {
+        const members = this.processMembers(res.data || [])
         const yearRange = this.calculateYearRange(members)
         const axisYears = this.buildAxisYears(yearRange)
         const timelineGroups = this.buildTimelineGroups(members, yearRange)
@@ -80,7 +75,7 @@ Page({
         })
       } else {
         this.setData({
-          error: res.result.message || '加载失败',
+          error: res.message || '加载失败',
           loading: false,
         })
       }

@@ -1,5 +1,6 @@
 // pages/member/detail.js
 const app = getApp()
+const memberService = require('../../services/member')
 
 Page({
   data: {
@@ -40,17 +41,11 @@ Page({
   loadMemberDetail(id) {
     wx.showLoading({ title: '加载中...' })
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'get',
-        data: { id },
-      },
-    }).then((res) => {
+    memberService.get(id).then((res) => {
       wx.hideLoading()
 
-      if (res.result.code === 0) {
-        const { data } = res.result
+      if (res.code === 0) {
+        const { data } = res
         this.setData({
           member: data,
           relations: data.relations || {},
@@ -58,13 +53,13 @@ Page({
 
         // 检查是否是自己
         this.setData({
-          isSelf: app.globalData.memberInfo?._id === id,
+          isSelf: String(app.globalData.memberInfo?.id) === String(id),
         })
 
         // 加载兄弟姐妹
         this.loadSiblings(data.fatherId, data.motherId, id)
       } else {
-        wx.showToast({ title: res.result.message, icon: 'none' })
+        wx.showToast({ title: res.message, icon: 'none' })
       }
     }).catch((err) => {
       wx.hideLoading()
@@ -81,18 +76,16 @@ Page({
     if (!familyId) return
 
     const query = { familyId }
-    if (fatherId) query.fatherId = fatherId
-    if (motherId) query.motherId = motherId
-
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: query,
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        const siblings = res.result.data.filter((m) => m._id !== selfId)
+    if (fatherId) query.keyword = ''
+    // 通过父母查询兄弟姐妹
+    memberService.search(query).then((res) => {
+      if (res.code === 0) {
+        const siblings = res.data.filter((m) => {
+          const isSelfMember = String(m.id) === String(selfId)
+          const sharesFather = fatherId && String(m.fatherId) === String(fatherId)
+          const sharesMother = motherId && String(m.motherId) === String(motherId)
+          return !isSelfMember && (sharesFather || sharesMother)
+        })
         this.setData({ siblings })
       }
     })

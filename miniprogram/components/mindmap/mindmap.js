@@ -3,7 +3,7 @@
  * Renders family tree data as an interactive mindmap with zoom controls.
  */
 
-const F6 = require('@antv/f6-wx');
+const F6 = require('../../libs/f6');
 const {treeToMindmap} = require('../../utils/mindmap-adapter');
 
 /**

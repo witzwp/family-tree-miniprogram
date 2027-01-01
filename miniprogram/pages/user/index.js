@@ -1,4 +1,7 @@
 // pages/user/index.js
+const { removeTokenStorage } = require('../../utils/request')
+const memberService = require('../../services/member')
+
 Page({
   data: {
     userInfo: {},
@@ -37,7 +40,7 @@ Page({
       return
     }
     wx.navigateTo({
-      url: `/pages/member/detail?id=${memberInfo._id}`
+      url: `/pages/member/detail?id=${memberInfo.id}`
     })
   },
 
@@ -65,12 +68,9 @@ Page({
 
   // 显示统计
   showStats() {
-    wx.cloud.callFunction({
-      name: 'member',
-      data: { action: 'getStats' }
-    }).then(res => {
-      if (res.result.code === 0) {
-        const stats = res.result.data
+    memberService.getStats({}).then(res => {
+      if (res.code === 0) {
+        const stats = res.data
         const content = `
 家族总人数: ${stats.totalCount}人
 
@@ -88,6 +88,9 @@ ${Object.entries(stats.generationCount).map(([k, v]) => `第${k}代: ${v}人`).j
           showCancel: false
         })
       }
+    }).catch(err => {
+      console.error('加载统计失败:', err)
+      wx.showToast({ title: '加载失败', icon: 'none' })
     })
   },
 
@@ -120,6 +123,7 @@ ${Object.entries(stats.generationCount).map(([k, v]) => `第${k}代: ${v}人`).j
           app.setGlobalData('isRegistered', false)
           app.setGlobalData('userInfo', null)
           app.setGlobalData('memberInfo', null)
+          removeTokenStorage()
 
           wx.redirectTo({
             url: '/pages/login/index'

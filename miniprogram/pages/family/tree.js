@@ -2,6 +2,7 @@
 const exportUtil = require('../../utils/export-util.js')
 
 const app = getApp()
+const memberService = require('../../services/member')
 
 Page({
   data: {
@@ -56,15 +57,9 @@ Page({
     })
 
     // 获取统计
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'getStats',
-        data: { familyId },
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        const stats = res.result.data
+    memberService.getStats({ familyId }).then((res) => {
+      if (res.code === 0) {
+        const stats = res.data
         this.setData({
           stats: {
             totalCount: stats.totalCount,
@@ -75,15 +70,9 @@ Page({
     })
 
     // 获取家谱树
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'getTree',
-        data: { familyId, rootId: null, depth: 5 },
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        this.setData({ treeData: res.result.data })
+    memberService.getTree({ familyId, rootId: null, depth: 5 }).then((res) => {
+      if (res.code === 0) {
+        this.setData({ treeData: res.data })
       }
     })
 
@@ -103,15 +92,9 @@ Page({
     const familyId = app.globalData.currentFamilyId
     if (!familyId) return
 
-    wx.cloud.callFunction({
-      name: 'member',
-      data: {
-        action: 'search',
-        data: { familyId },
-      },
-    }).then((res) => {
-      if (res.result.code === 0) {
-        const members = res.result.data
+    memberService.search({ familyId }).then((res) => {
+      if (res.code === 0) {
+        const members = res.data
         // 按辈分分组
         const generationMap = {}
         members.forEach((m) => {

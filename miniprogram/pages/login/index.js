@@ -1,78 +1,80 @@
 // pages/login/index.js
+const authService = require('../../services/auth');
+const { setToken } = require('../../utils/request');
+
 Page({
   data: {
-    isLoading: false
+    isLoading: false,
+    avatarUrl: '',
+    nickname: '',
+    canSubmit: false,
   },
 
   onLoad() {
     // 检查是否已登录
-    const app = getApp()
+    const app = getApp();
     if (app.globalData.isLoggedIn) {
       if (app.globalData.isRegistered) {
-        wx.switchTab({ url: '/pages/family/tree' })
+        wx.switchTab({ url: '/pages/family/tree' });
       } else {
-        wx.redirectTo({ url: '/pages/welcome/index' })
+        wx.redirectTo({ url: '/pages/welcome/index' });
       }
     }
   },
 
-  onGetUserInfo(e) {
-    if (e.detail.errMsg !== 'getUserInfo:ok') {
-      wx.showToast({
-        title: '需要授权才能使用',
-        icon: 'none'
-      })
-      return
-    }
-
-    this.setData({ isLoading: true })
-
-    const { avatarUrl, nickName } = e.detail.userInfo
-
-    // 调用云函数登录
-    wx.cloud.callFunction({
-      name: 'user',
-      data: {
-        action: 'login',
-        data: { avatarUrl, nickName }
-      }
-    }).then(res => {
-      const { code, message } = res.result
-      if (code === 0) {
-        // 更新全局状态
-        const app = getApp()
-        app.setGlobalData('isLoggedIn', true)
-        app.setGlobalData('userInfo', { avatarUrl, nickName })
-
-        wx.showToast({
-          title: '登录成功',
-          icon: 'success'
-        })
-
-        // 跳转到欢迎页或家谱页
-        setTimeout(() => {
-          wx.redirectTo({ url: '/pages/welcome/index' })
-        }, 1000)
-      } else {
-        wx.showToast({ title: message, icon: 'none' })
-      }
-    }).catch(err => {
-      console.error('登录失败:', err)
-      wx.showToast({ title: '登录失败，请重试', icon: 'none' })
-    }).finally(() => {
-      this.setData({ isLoading: false })
-    })
+  onChooseAvatar(e) {
+    const { avatarUrl } = e.detail;
+    this.setData({ avatarUrl });
+    this.updateCanSubmit();
   },
 
-  showPrivacy() {
-    wx.navigateTo({
-      url: '/pages/user/privacy'
-    })
+  onNicknameInput(e) {
+    this.setData({ nickname: e.detail.value });
+    this.updateCanSubmit();
   },
 
-  showTerms() {
-    wx.navigateTo({
-      url: '/pages/user/terms'
-    })
-  }
-})
+  updateCanSubmit() {
+    this.setData({ canSubmit: Boolean(this.data.avatarUrl && this.data.nickname.trim()) });
+  },
+
+  handleLogin() {
+    if (!this.data.canSubmit || this.data.isLoading) return;
+
+    this.setData({ isLoading: true });
+
+    wx.login({
+      success: (res) => {
+        if (!res.code) {
+          wx.showToast({ title: '微信登录失败，请重试', icon: 'none' });
+          this.setData({ isLoading: false });
+          return;
+        }
+
+        authService.login({
+          code: res.code,
+          avatarUrl: this.data.avatarUrl,
+          nickName: this.data.nickname.trim(),
+        }).then((body) => {
+          setToken(body.data.token);
+          const app = getApp();
+          app.setGlobalData('isLoggedIn', true);
+          app.setGlobalData('userInfo', body.data.user);
+
+          wx.showToast({ title: '登录成功', icon: 'success' });
+          setTimeout(() => {
+            wx.redirectTo({ url: '/pages/welcome/index' });
+          }, 800);
+        }).catch((err) => {
+          console.error('登录失败:', err);
+          wx.showToast({ title: err.message || '登录失败，请重试', icon: 'none' });
+        }).finally(() => {
+          this.setData({ isLoading: false });
+        });
+      },
+      fail: () => {
+        wx.showToast({ title: '微信登录失败，请重试', icon: 'none' });
+        this.setData({ isLoading: false });
+      },
+    });
+  },
+});

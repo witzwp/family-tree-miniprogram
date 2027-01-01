@@ -53,6 +53,50 @@
   margin-right: 16rpx;
 }
 
+.avatar-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: none;
+  border: none;
+  padding: 0;
+  margin-bottom: 40rpx;
+  line-height: 1.5;
+}
+
+.avatar-btn::after {
+  border: none;
+}
+
+.avatar-preview {
+  width: 160rpx;
+  height: 160rpx;
+  border-radius: 50%;
+  background: #f0f0f0;
+  margin-bottom: 12rpx;
+}
+
+.avatar-hint {
+  font-size: 26rpx;
+  color: var(--text-light);
+}
+
+.nickname-input {
+  width: 100%;
+  height: 96rpx;
+  background: #f7f7f7;
+  border-radius: 16rpx;
+  padding: 0 32rpx;
+  margin-bottom: 48rpx;
+  font-size: 32rpx;
+  box-sizing: border-box;
+  text-align: left;
+}
+
+.btn-disabled {
+  opacity: 0.5;
+}
+
 .privacy-tips {
   margin-top: 40rpx;
   font-size: 24rpx;

@@ -65,8 +65,8 @@
               class="member-bar-wrapper"
               wx:for="{{group.members}}"
               wx:for-item="member"
-              wx:key="_id"
-              data-id="{{member._id}}"
+              wx:key="id"
+              data-id="{{member.id}}"
               bindtap="onMemberTap"
             >
               <view
