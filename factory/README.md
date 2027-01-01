@@ -1,12 +1,14 @@
 # Family Tree · v2 本地基线软件工厂
 
+**主工作区：`/Users/wizhang/factory/`；业务仓：`/Users/wizhang/factory/family-tree-miniprogram`；当前分支：`factory/v2-local-baseline`。** 本目录由旧本地 v2 工厂适配而来，初始产品提交 `97eb70e` 不变；不修改原 worktree 或远端 main。9 个 Factory 角色已创建并安装技能，完整目录与 size_class 路由见 `/Users/wizhang/factory/ROLES.md`。
+
 唯一需求入口仍是 `witzwp/family-tree-miniprogram` 的 open GitHub Issue 与 `factory` 标签。本目录只做本地分诊与人工审批编排，不自动实现、合并、部署或写 GitHub。
 
 ## 本地基线与工作区
 
-- 当前分支：`witzwp/v2-local-baseline`。
+- 当前分支：`factory/v2-local-baseline`（来源 `witzwp/v2-local-baseline`，未改动来源分支）。
 - 产品基线提交：`97eb70eafe57daf7bbbdd5cd42b0616e01b67496`，从主检出的未提交 v2 重构白名单复制，保留原生小程序、Express/SQLite 后端与静态资源，删除旧云开发。
-- 工作区：`/Users/wizhang/orca/workspaces/family-tree-miniprogram/family-tree-v2-local-baseline`。
+- 工作区：`/Users/wizhang/factory/family-tree-miniprogram`。原 `/Users/wizhang/orca/workspaces/family-tree-miniprogram/family-tree-v2-local-baseline` 仅为来源，未修改。
 - 第二个本地提交为本工厂叠加层。仅允许本地提交；不 push、不建 PR、不写 Issue/标签/指派人。
 - 主检出保持未提交状态，未 stash/reset/clean。动态 `state/cards/artifacts/reports` 不继承旧工厂结果，均忽略，目录内静态 README 除外。
 
@@ -20,14 +22,23 @@ npm ci --ignore-scripts --offline
 npm --prefix server ci --ignore-scripts --offline
 npm --prefix miniprogram ci --ignore-scripts --offline
 
-# 离线准备原生绑定：先审计 lockfile 与依赖脚本，仅本次进程授权。
-npm --prefix server --allow-scripts=better-sqlite3@12.11.1 rebuild better-sqlite3 --offline
+# 离线准备原生绑定：仅允许 lockfile 对应的 v12.11.1（见 server/package.json）。
+npm --prefix server rebuild better-sqlite3@12.11.1 --offline
 
 # 真实 package scripts + 语法/JSON/SQLite 检查。
 bash factory/bin/verify-product.sh
 ```
 
-`npm ci --ignore-scripts` 不生成 better-sqlite3 原生绑定。不要改 manifest 来掩盖；在已审计的 v12.11.1 上使用上面的一次性参数，缺失时记 `BLOCKED`。本机 UI/DevTools 编译与真实微信接口仍需独立验证，本目录不宣称已执行。
+`npm ci --ignore-scripts` 不生成 better-sqlite3 原生绑定。本机 npm 12.2.3 不支持旧 `--allow-scripts=... rebuild` 参数；`server/package.json` 现仅允许 `better-sqlite3@12.11.1`，其他依赖脚本仍拒绝。本机已运行 `npm --prefix server rebuild better-sqlite3@12.11.1 --offline`，产品闸门 10/10 通过（前端 4、后端 15）。`verify-family-tree` 及 5 个特性地图已建立；模拟器 onboarding 路径已用显式 mock 跑一次，未宣称真实微信登录或完整 UI 验收。
+
+## 自动监控：Factory Chief 标签事件 + 只读补漏
+
+- 现行需求监控角色是 **Factory Chief**。他人给本仓 Issue 添加 `factory` 标签时立即只读分诊该 Issue；每小时第 7 分钟全量补漏，结果只在 Chief Home Chat 报告，不写 GitHub。
+- 事件自动化 ID `299bf17f-2db5-4dd5-a8d1-fd9ef98754c5`；补漏 ID `c90450af-53b3-4982-a865-61d94a9cc7fe`。事件读取 `templates/event-automation-prompt.txt`，执行 `node factory/bin/intake-poll.js --issue <n>`；补漏执行同一脚本的全量模式。
+- 本机 `gh` 提供读取权限；connector 提供标签事件。Orca 不会用本人标签事件触发该入口，其他协作者事件、漏事件、正文修改与恢复后的同步由每小时补漏保证。关闭 Orca 时无法即时触发。
+- 准入：open + `factory` 标签；`wontfix` / `duplicate` / `invalid` 优先排除。按 `repository + Issue number` 保留唯一队列项，Issue 元数据 `sourceHash` 检测变化，卡片/队列幂等写入，`intake.lock` 串行化并发导入。
+- `intake-poll.js` 只在实际新增或变化时列 `changed`；无变化只回复一行，不派工。`intake-precheck.js` 检查仓库、工作区和两项禁用开关，任一 GitHub 写回或无人值守实现被放开即阻断调度。
+- 自动化的唯一动作是读取、分诊和生成 Chief 分派草稿；提示见 `templates/polling-automation-prompt.txt` 与 `templates/event-automation-prompt.txt`。配置细节与旧入口处置见 `docs/intake-monitoring.md`。**Orca 的 Run now 会绕过调度 precheck；事件入口在 prompt 内先执行安全 precheck。**
 
 ## Issue intake 与 v2 基线映射
 
@@ -67,13 +78,13 @@ needs_info <──> baseline_review ──主人完成基线映射复核──> 
 ```bash
 orca orchestration worker-start \
   --from <协调者自己的 session> --environment local \
-  --worktree new-child --base-branch witzwp/v2-local-baseline \
+  --worktree new-child --base-branch factory/v2-local-baseline \
   --agent <已安装实现 agent> --spec-file <已填写的 spec>
 ```
 
-**Orca 默认从项目默认分支创建，不能假定自动继承本地 v2。** 本地分支不在远端；跨机器或全新克隆不可见。`bin/env.sh` 记录可继承的本地 ref/SHA；删除本地分支会使后续 Worker 无法继承，须由主人先决定长期保存方式。
+**Orca 默认从项目默认分支创建，不能假定自动继承本地 v2。** 本地 `factory/v2-local-baseline` 未 push；跨机器或全新克隆不可见。`bin/env.sh` 记录本地 ref/SHA；删除本地分支会使后续 Worker 无法继承。长期保存与合并须由主人另行明确批准。
 
-Merge 仍需主人明确批准；writeback 仍需 `pr_merged` 或合并核对、独立 PASS 和主人批准。`writeback.js` 永久 dry-run。automation 建议见 `docs/automation.md`，完整提示为 `templates/automation-prompt.txt`，本任务不创建 automation。
+Merge 仍需主人明确批准；writeback 仍需 `pr_merged` 或合并核对、独立 PASS 和主人批准。`writeback.js` 永久 dry-run。可选的标签事件 automation 建议见 `docs/automation.md`，完整提示为 `templates/automation-prompt.txt`；当前实际调度是 `docs/intake-monitoring.md` 中的只读轮询，不创建事件 automation。
 
 ## 验证与审查
 

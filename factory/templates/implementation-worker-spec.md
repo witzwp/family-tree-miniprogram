@@ -4,7 +4,7 @@
 
 ## 目标与范围
 
-- 仓库：`witzwp/family-tree-miniprogram`；基线：`witzwp/v2-local-baseline` / <完整 SHA，至少含 97eb70e 产品提交>。
+- 仓库：`witzwp/family-tree-miniprogram`；主工作区：`/Users/wizhang/factory/family-tree-miniprogram`；基线：`factory/v2-local-baseline` / <完整 SHA，至少含 97eb70e 产品提交>。
 - Issue：<#n 与 URL>。
 - 目标：<来自 Issue 的纯文本目标>。
 - 允许修改（绝对路径白名单）：

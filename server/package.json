@@ -20,5 +20,8 @@
   "devDependencies": {
     "jest": "^30.4.2",
     "supertest": "^7.1.1"
+  },
+  "allowScripts": {
+    "better-sqlite3@12.11.1": true
   }
 }

@@ -3,3 +3,10 @@ ts	phase	decision	why	evidence	result
 2027-01-01T04:24:00Z	adaptation	工厂迁移到同一 v2 基线工作区	旧 main 云函数验证不适用真实 Express + SQLite	factory/config/factory.json; factory/bin/env.sh	new-child 必须显式 v2 base ref
 2027-01-01T04:26:00Z	verification	真实 npm scripts + Supertest/SQLite	根 test 与 test:server 是产品已有入口	factory/artifacts/product-checks/2027-01-01T04-26-06Z-29968	10 项机器闸门通过；UI 另行独立验证
 2027-01-01T04:27:00Z	triage	旧 Issue 进入 baseline_review	不得把已有实现擅称 Issue 完成	factory/reports/intake.latest.json	需基线映射复核，不编辑远端 Issue
+2027-01-01T08:37:04Z	bootstrap	指定 ~/factory/ 为主工作区并基于现有 v2 建独立分支	用户明确选择主工作区；远端 main 是旧云开发	factory/config/factory.json; factory/bin/env.sh	factory/v2-local-baseline 与 Orca base ref 同步；原工作区未改
+2027-01-01T08:37:04Z	bootstrap	仅允许锁定 better-sqlite3@12.11.1 构建	npm --ignore-scripts 缺原生绑定；当前 npm 不支持旧 allow-scripts rebuild 参数	server/package.json	产品机器闸门 10/10；其他依赖脚本未放开
+2027-01-01T08:56:34Z	Verify	清模拟器内存登录态且只封存一次证据	独立复核发现重复运行重定向与 steps 哈希不匹配；finishEvidence 被调用两次	factory/artifacts/verify-local/2027-01-01T08-56-00-549Z/; factory/artifacts/verify-local/2027-01-01T08-56-34-863Z/	两次 UI PASS；11/11 文件哈希一致；mock 边界明示
+2027-01-01T13:44:31Z	bootstrap	9 个 Factory 角色按实际目录安装 Prompt	用户已接受全部角色卡片；原安装脚本固定目录与本机实际 Bot 名称不同	/Users/wizhang/factory/ROLES.md	9 角色创建与技能清单验证通过；原 DevOps 等 Bot 未改；自动化仍禁用
+2027-01-01T14:07:42Z	intake	以 Factory Chief 定时只读轮询补齐 GitHub 需求入口	旧 manual 入口禁用；已有 DevOps 标签入口仍指旧工作区且无运行记录	factory/docs/intake-monitoring.md; /Users/wizhang/factory/verification-reports/issue-intake-monitoring-2027-01-01.md	导入 #1-#8；二次全 unchanged；14/14 工厂测试通过；不派工、不写 GitHub
+2027-01-01T14:07:42Z	automation	创建并启用仅限只读 intake 的 Chief 调度	c90450af-53b3-4982-a865-61d94a9cc7fe	用户追问监控缺口；本轮只开放需求导入，不是无人值守开发	precheck 固定工作区且禁用写回/自动实现；每 15 分钟 Chief Chat；22:15 首轮 completed，无派工/外部写入
+2027-01-01T14:22:24Z	intake	改为 factory 标签即时事件 + 每小时全量补漏	主人明确选择推荐机制；connector 已连接；本人标签事件可能不触发，需补漏	factory/templates/event-automation-prompt.txt; factory/docs/intake-monitoring.md	事件 299bf17f-2db5-4dd5-a8d1-fd9ef98754c5 已保存 enabled；补漏 c90450af-53b3-4982-a865-61d94a9cc7fe 改为每小时第7分；16/16 测试通过；真实事件待后续触发

@@ -1,6 +1,6 @@
 # 独立验证 Worker Spec · <Issue #n>
 
-你是与实现 Worker 不同的独立验证上下文。不得复用实现者的上下文，也不得由实现者自验。验证对象：<实现 worktree 绝对路径> / <未提交 diff 或已提交 SHA>。产品基线：`witzwp/v2-local-baseline` / <完整 SHA，至少含 97eb70e 产品提交>。
+你是与实现 Worker 不同的独立验证上下文。不得复用实现者的上下文，也不得由实现者自验。验证对象：<实现 worktree 绝对路径> / <未提交 diff 或已提交 SHA>。产品基线：`factory/v2-local-baseline` / <完整 SHA，至少含 97eb70e 产品提交>。
 
 ## 输入
 
@@ -18,8 +18,8 @@
 ## 检查
 
 1. `git -C <worktree> status --short` 和 `git -C <worktree> diff -- <允许范围>`，确认范围不越界；不要读取其他工作区。
-2. 从 `witzwp/v2-local-baseline` 的实际技术栈运行：`bash factory/bin/verify-product.sh <worktree>`；其内部调用根 `npm test`、`npm run test:server`、Express/SQLite 与 JSON/JS 检查。缺少原生 SQLite 绑定时记录 `BLOCKED`，不要修改产品逻辑。
-3. 逐条运行验收标准的真实用户路径/静态检查。缺 `features/*`、微信 DevTools、本地后端或测试数据时，相关结论为 `BLOCKED`。真实 AppID 不等于 UI 已验收；不得恢复旧云开发或把占位检查当通过。
+2. 从 `factory/v2-local-baseline` 的实际技术栈运行：`bash factory/bin/verify-product.sh <worktree>`；其内部调用根 `npm test`、`npm run test:server`、Express/SQLite 与 JSON/JS 检查。缺少原生 SQLite 绑定时记录 `BLOCKED`，不要修改产品逻辑。
+3. 读取 `.claude/skills/verify-family-tree/SKILL.md` 与 `.claude/skills/verify-family-tree/features/`，逐条运行验收标准的真实用户路径/静态检查。缺实际特性文件、微信 DevTools、本地后端或测试数据时，相关结论为 `BLOCKED`。真实 AppID 不等于 UI 已验收；mock 必须标注；不得恢复旧云开发或把占位检查当通过。
 4. 将每条命令以参数数组、退出码、日志路径记录；用 `node factory/bin/record-verification.js ...` 写本地证据及 SHA-256。证据留在本机，不宣称已上传或有外部链接。
 
 ## 结论

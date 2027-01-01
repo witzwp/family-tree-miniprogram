@@ -5,7 +5,7 @@
 ## 身份、来源与停止点
 
 - Issue：`witzwp/family-tree-miniprogram#<n>` / <URL>
-- 基线：`witzwp/v2-local-baseline` / <完整 base SHA>；独立 worktree: <路径>
+- 基线：`factory/v2-local-baseline` / <完整 base SHA>；独立 worktree: <路径>
 - 分诊：`<awaiting_owner|needs_info|baseline_review|blocked>`；Phase 0 复杂度：`<small|medium|large>`
 - 证据：`factory/artifacts/issue-<n>/verify-<UTC时间戳>/`
 - 实现者：`<agent>`；独立验证者：`<另一个 agent/context>`，不得相同。
@@ -19,12 +19,12 @@
 - 禁止路径：`factory/state/`、其他 Issue 的产品代码、主检出、凭据与配置秘密。
 - L1：实现完成，运行 `bash factory/bin/verify-product.sh <实现 worktree>` 及验收专属检查。
 - L2：合并前独立 PASS；主人在聊天明确批准后由协调者串行执行，不 force push。
-- L3：对应 Issue 的用户可见路径与证据；缺特性地图、DevTools、后端或测试数据时为 `BLOCKED`，真实 AppID 不等于 UI 已通过。
+- L3：按 `.claude/skills/verify-family-tree/` 的 Launch / Doctor / Drive / Evidence / Cleanup / Helpers 和 features 执行对应 Issue 的用户可见路径；缺特性地图、DevTools、后端或测试数据时为 `BLOCKED`，真实 AppID 不等于 UI 已通过。
 - L4：主人确认合并事实后批准 writeback，才可评论与关闭 Issue。
 
 ## Fan out
 
-协调者将 `implementation-worker-spec.md` 填完整，使用 `orca orchestration worker-start --worktree new-child --base-branch witzwp/v2-local-baseline ... --spec-file <已填写的 spec>`。实现者只能改白名单文件，不能 commit/push、派子代理、判自己通过、操作 Issue 或合并。
+协调者将 `implementation-worker-spec.md` 填完整，使用 `orca orchestration worker-start --worktree new-child --base-branch factory/v2-local-baseline ... --spec-file <已填写的 spec>`。实现者只能改白名单文件，不能 commit/push、派子代理、判自己通过、操作 Issue 或合并。
 
 ## Verify
 

@@ -19,7 +19,7 @@ const {
 const {makePlan} = require('../bin/writeback');
 const fixtures = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/issues.json'), 'utf8'));
 const config = require('../config/factory.json');
-const repoRoot = path.resolve(__dirname, '../../..');
+const repoRoot = path.resolve(__dirname, '../..');
 const scriptEnv = {...process.env, PATH: '/usr/bin:/bin'};
 
 function workspace() {
@@ -102,6 +102,12 @@ test('同一输入数组重复 Issue 拒绝处理', (t) => {
 test('真实 v2 基线的 features 引用被明确列为缺口，不伪造 UI 证据', () => {
   const gaps = acceptanceEvidenceGaps('- [ ] 按 `features/login-register.md` 留证', repoRoot);
   assert.ok(gaps.some((gap) => gap.includes('features/login-register.md')));
+});
+
+test('Issue 的 features 引用解析到真实验证技能，不误判已有地图', () => {
+  assert.deepEqual(acceptanceEvidenceGaps('- [ ] 按 `features/family-tree.md` 留证', repoRoot), []);
+  assert.ok(acceptanceEvidenceGaps('- [ ] 按 `features/statistics.md` 留证', repoRoot).some((gap) => gap.includes('features/statistics.md')));
+  assert.ok(acceptanceEvidenceGaps('- [ ] 按 `features/member-search.md` 留证', repoRoot).some((gap) => gap.includes('features/member-search.md')));
 });
 
 test('缺真实特性地图的真实 Issue 分诊为 needs_info', () => {

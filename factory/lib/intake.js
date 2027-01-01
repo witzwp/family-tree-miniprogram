@@ -166,7 +166,11 @@ function acceptanceEvidenceGaps(acceptance, repoRoot) {
   const pattern = /(?:^|[\s`])(features\/[^\s`，。；：、]+)/g;
   for (const match of acceptance.matchAll(pattern)) {
     const relative = match[1].replace(/[，。；：、]+$/, '');
-    if (!fs.existsSync(path.resolve(repoRoot, relative))) {
+    // Issue 中的 features/ 指项目验证技能的特性地图，而不是仓库根的 features/。
+    const candidates = relative.startsWith('features/')
+      ? [path.join(repoRoot, '.claude/skills/verify-family-tree', relative), path.resolve(repoRoot, relative)]
+      : [path.resolve(repoRoot, relative)];
+    if (!candidates.some((candidate) => fs.existsSync(candidate))) {
       gaps.push(`验收引用的本地路径不存在: ${relative}`);
     }
   }
