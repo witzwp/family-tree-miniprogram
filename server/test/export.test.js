@@ -130,7 +130,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   exportService.stopCleanup();
-  fs.writeFileSync('/Users/wizhang/Library/Application Support/orca/chat-scratch/00bd81d69a940b357ce112a0954e3491/after-all-resource.json', JSON.stringify(process.getActiveResourcesInfo()));  db.close();
+  db.close();
   for (const suffix of ['', '-wal', '-shm']) fs.rmSync(process.env.DATABASE_PATH + suffix, { force: true });
   fs.rmSync(process.env.EXPORT_DIR, { recursive: true, force: true });
   expect(tempPaths.every(p => !fs.existsSync(p))).toBe(true);
