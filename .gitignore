@@ -35,3 +35,4 @@ coverage/
 # 自建后端
 server/data/
 server/.env
+factory/artifacts/verify-*/

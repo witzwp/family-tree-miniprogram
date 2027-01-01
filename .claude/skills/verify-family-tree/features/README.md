@@ -9,6 +9,7 @@
 | 成员管理 | `members.md` | API 测试通过；UI 未全路径验证 |
 | 搜索与成员详情 | `search.md` | API 测试通过；UI 未全路径验证 |
 | 家族与统计 | `family-statistics.md` | API 测试通过；UI 未全路径验证 |
+| 家族档案导出 | `family-export.md` | XLSX/PDF 实际解析与授权测试；模拟器见独立证据；真机保存/转发 BLOCKED |
 
 机器检查：`factory/bin/verify-product.sh` 10/10；前端 Jest 4/4、后端 Supertest 15/15。独立 UI 证据：`factory/artifacts/verify-local/2027-01-01T08-43-58-020Z/`。这些结果不代表完整特性地图、真实微信登录、真机或部署验收。
 

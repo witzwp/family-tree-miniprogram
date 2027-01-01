@@ -51,7 +51,14 @@
     >
       列表
     </view>
-    <view 
+    <view
+      class="view-option export-entry"
+      data-mode="export"
+      bindtap="switchView"
+    >
+      导出
+    </view>
+    <view
       class="view-option {{viewMode === 'stats' ? 'active' : ''}}"
       data-mode="stats"
       bindtap="switchView"

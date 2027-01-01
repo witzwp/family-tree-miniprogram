@@ -132,6 +132,10 @@ Page({
       })
       return
     }
+    if (mode === 'export') {
+      wx.navigateTo({ url: '/pages/family/export' })
+      return
+    }
     this.setData({ viewMode: mode })
   },
 

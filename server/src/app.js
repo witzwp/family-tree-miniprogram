@@ -7,7 +7,8 @@ app.use(express.json({ limit: '1mb' }));
 
 // 简单请求日志（开发）
 app.use((req, res, next) => {
-  console.log(`${req.method} ${req.originalUrl}`);
+  // Never log query strings: archive download URLs carry one-time opaque tokens.
+  console.log(`${req.method} ${req.path}`);
   next();
 });
 
@@ -19,6 +20,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/members', require('./routes/members'));
 app.use('/api/families', require('./routes/families'));
+app.use('/api/exports', require('./routes/exports'));
 
 app.use(notFound);
 app.use(errorHandler);

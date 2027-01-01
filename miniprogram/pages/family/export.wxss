@@ -1,0 +1,31 @@
+.export-container { padding: 30rpx; padding-bottom: 60rpx; }
+.export-header { margin-bottom: 28rpx; }
+.export-title { display: block; font-size: 42rpx; font-weight: bold; color: var(--text-color); }
+.export-subtitle { display: block; margin-top: 12rpx; font-size: 26rpx; color: var(--text-light); line-height: 1.5; }
+.form-card, .state-card, .result-card { padding: 30rpx; background: #fff; border-radius: 16rpx; margin-bottom: 24rpx; }
+.section-label { display: block; color: var(--text-light); font-size: 25rpx; margin-bottom: 14rpx; }
+.current-family { font-size: 34rpx; color: var(--primary-color); font-weight: bold; margin-bottom: 8rpx; }
+.field-help { display: block; color: var(--text-light); font-size: 24rpx; line-height: 1.5; margin-top: 10rpx; }
+.format-label { margin-top: 36rpx; }
+.format-options { display: flex; gap: 18rpx; }
+.format-option { flex: 1; padding: 24rpx 18rpx; border: 2rpx solid var(--border-color); border-radius: 12rpx; }
+.format-option.active { border-color: var(--primary-color); background: #fcf7f2; }
+.format-name, .format-desc { display: block; }
+.format-name { font-size: 30rpx; font-weight: bold; }
+.format-desc { margin-top: 12rpx; color: var(--text-light); font-size: 23rpx; line-height: 1.4; }
+.privacy-option { display: flex; align-items: center; margin-top: 30rpx; padding-top: 24rpx; border-top: 1rpx solid var(--border-color); }
+.privacy-copy { flex: 1; font-size: 28rpx; padding-right: 16rpx; }
+.privacy-note { margin: 24rpx 4rpx; color: #7c654f; font-size: 25rpx; line-height: 1.65; }
+.generate-btn, .open-file-btn, .share-file-btn { margin: 20rpx 0; width: 100%; }
+.result-card { border-left: 8rpx solid #b47d51; }
+.result-card.ready { border-left-color: #26835e; }
+.result-card.failed { border-left-color: #b54b4b; }
+.result-status { display: block; font-size: 32rpx; font-weight: bold; }
+.result-message { display: block; margin: 14rpx 0; font-size: 27rpx; line-height: 1.5; overflow-wrap: anywhere; }
+.result-file { display: block; color: var(--text-light); font-size: 24rpx; overflow-wrap: anywhere; }
+.text-btn { background: none; color: var(--primary-color); font-size: 27rpx; margin-top: 18rpx; }
+.text-btn::after { border: none; }
+.revoke-btn { color: var(--text-light); font-size: 25rpx; }
+.unsupported-help { margin: 24rpx 0; }
+.error-card { color: #b54b4b; text-align: center; }
+.select-family { margin-top: 20rpx; }
