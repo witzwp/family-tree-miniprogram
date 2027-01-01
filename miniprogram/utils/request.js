@@ -32,7 +32,10 @@ function removeTokenStorage() {
  */
 function request({ method = 'GET', path, data, query }) {
   return new Promise((resolve, reject) => {
-    let url = config.apiBaseUrl + path;
+    const storedApiBaseUrl = wx.getStorageSync('apiBaseUrl');
+    const apiBaseUrl = typeof storedApiBaseUrl === 'string' && /^https?:\/\//.test(storedApiBaseUrl)
+      ? storedApiBaseUrl : config.apiBaseUrl;
+    let url = apiBaseUrl.replace(/\/$/, '') + path;
     if (query) {
       const qs = Object.entries(query)
         .filter(([, v]) => v !== undefined && v !== null && v !== '')
@@ -58,6 +61,7 @@ function request({ method = 'GET', path, data, query }) {
           const err = new Error(body.message || `请求失败 (${res.statusCode})`);
           err.code = body.code ?? res.statusCode;
           err.statusCode = res.statusCode;
+          err.data = body.data || null;
           reject(err);
         }
       },

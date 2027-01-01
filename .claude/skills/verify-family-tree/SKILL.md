@@ -5,7 +5,7 @@ description: 验证 Family Tree v2 原生微信小程序与 Express/SQLite 后�
 
 # verify-family-tree
 
-适用于 `/Users/wizhang/factory/family-tree-miniprogram` 的本地 v2 基线。先确定产品基线与改动范围；不要把 `main` 的旧云开发代码、已有 3000/3100 服务或其他 worktree 的结果当作本工作区验证。
+适用于当前 Family Tree v2 原生微信小程序与 Express/SQLite 后端 worktree。以下命令中的路径是主工作区示例；**验证本分支时必须将路径替换为当前 worktree 绝对路径**。先确定产品基线与改动范围；不要把 `main` 的旧云开发代码、已有 3000/3100 服务或其他 worktree 的结果当作本工作区验证。
 
 ## Launch
 

@@ -1,0 +1,189 @@
+.poster-page {
+  min-height: 100vh;
+  padding: 32rpx 28rpx calc(40rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  background: #f7f0e6;
+}
+
+.card, .status-card, .action-card {
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 36rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 20rpx rgba(93, 58, 26, 0.08);
+}
+
+.eyebrow {
+  font-size: 24rpx;
+  color: #a17042;
+  letter-spacing: 4rpx;
+  text-align: center;
+}
+
+.page-title {
+  margin: 12rpx 0 34rpx;
+  font-size: 42rpx;
+  font-weight: bold;
+  color: #5d3a1a;
+  text-align: center;
+}
+
+.section-title {
+  padding-bottom: 18rpx;
+  border-bottom: 2rpx solid #f0e5d7;
+  font-size: 26rpx;
+  color: #777777;
+}
+
+.content-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 22rpx;
+  padding: 22rpx 0;
+  border-bottom: 2rpx solid #f7f0e6;
+}
+
+.content-label {
+  width: 128rpx;
+  flex-shrink: 0;
+  color: #8b4513;
+  font-size: 27rpx;
+  font-weight: 500;
+}
+
+.content-value {
+  flex: 1;
+  min-width: 0;
+  color: #4a3728;
+  font-size: 27rpx;
+  overflow-wrap: anywhere;
+}
+
+.privacy-note {
+  margin-top: 26rpx;
+  padding: 20rpx;
+  background: #fbf5eb;
+  border-radius: 12rpx;
+  color: #806c57;
+  font-size: 24rpx;
+  line-height: 1.7;
+}
+
+.generate-btn, .retry-btn, .join-btn {
+  width: 100%;
+}
+
+.loading-state, .error-state, .invitation-login, .invitation-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24rpx;
+  padding-top: 80rpx;
+  padding-bottom: 80rpx;
+  text-align: center;
+}
+
+.loading-spinner {
+  width: 52rpx;
+  height: 52rpx;
+  border: 5rpx solid #ead9c2;
+  border-top-color: #8b4513;
+  border-radius: 50%;
+  animation: poster-spin 0.8s linear infinite;
+}
+
+@keyframes poster-spin {
+  to { transform: rotate(360deg); }
+}
+
+.error-title {
+  color: #a33a2a;
+  font-size: 34rpx;
+  font-weight: bold;
+}
+
+.error-message {
+  color: #a33a2a;
+  font-size: 28rpx;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+.error-explanation {
+  color: #806c57;
+  font-size: 25rpx;
+}
+
+.retry-btn {
+  margin-top: 18rpx;
+}
+
+.preview-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.poster-image {
+  width: 600rpx;
+  max-width: 100%;
+  border-radius: 18rpx;
+  box-shadow: 0 8rpx 28rpx rgba(93, 58, 26, 0.16);
+  background: #ffffff;
+}
+
+.save-tip {
+  margin: 24rpx 0;
+  color: #806c57;
+  font-size: 25rpx;
+}
+
+.save-btn, .regenerate-btn {
+  width: 100%;
+  margin-bottom: 20rpx;
+}
+
+.family-emblem {
+  width: 108rpx;
+  height: 108rpx;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #8b4513;
+  color: #ffffff;
+  font-size: 48rpx;
+  font-weight: bold;
+}
+
+.invite-family-name {
+  max-width: 100%;
+  color: #5d3a1a;
+  font-size: 42rpx;
+  font-weight: bold;
+  overflow-wrap: anywhere;
+}
+
+.invitation-copy {
+  color: #4a3728;
+  font-size: 29rpx;
+  line-height: 1.8;
+}
+
+.expiry-text {
+  color: #777777;
+  font-size: 24rpx;
+}
+
+.home-btn {
+  width: 100%;
+}
+
+.poster-canvas {
+  position: fixed;
+  left: -10000rpx;
+  top: 0;
+  width: 600px;
+  height: 920px;
+  pointer-events: none;
+}

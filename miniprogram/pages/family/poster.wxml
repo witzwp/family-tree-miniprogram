@@ -1,0 +1,68 @@
+<view class="poster-page">
+  <!-- 家族成员的生成前内容说明：不包含名册、生日、联系方式或隐私统计 -->
+  <block wx:if="{{mode === 'member'}}">
+    <view class="card privacy-card">
+      <view class="eyebrow">家族邀请</view>
+      <view class="page-title">分享海报</view>
+      <view class="section-title">海报将展示</view>
+      <view class="content-row"><text class="content-label">家族名称</text><text class="content-value">{{posterData.familyName || '我的家族'}}</text></view>
+      <view class="content-row"><text class="content-label">邀请文案</text><text class="content-value">{{posterData.invitationText}}</text></view>
+      <view class="content-row"><text class="content-label">头像样式</text><text class="content-value">默认「家」字徽标，无需个人头像</text></view>
+      <view class="content-row"><text class="content-label">小程序码</text><text class="content-value">微信服务端实时生成，邀请最长 7 天有效</text></view>
+      <view class="content-row"><text class="content-label">入口提示</text><text class="content-value">{{posterData.entryInstructions}}</text></view>
+      <view class="privacy-note">不会展示成员名册、生日清单、手机号、微信号或家族隐私统计。</view>
+    </view>
+
+    <view wx:if="{{status === 'preview'}}" class="action-card">
+      <button class="btn btn-primary generate-btn" bindtap="generatePoster">确认内容并生成海报</button>
+    </view>
+    <view wx:if="{{status === 'loading'}}" class="status-card loading-state" aria-live="polite">
+      <view class="loading-spinner"></view>
+      <text>正在生成真实小程序码与海报…</text>
+    </view>
+    <view wx:if="{{status === 'error'}}" class="status-card error-state" aria-live="assertive">
+      <view class="error-title">暂时无法生成可分享的海报</view>
+      <text class="error-message">{{errorMessage}}</text>
+      <text class="error-explanation">未获得有效小程序码，因此不会展示或保存看似可分享的无效海报。</text>
+      <button class="btn btn-primary retry-btn" bindtap="generatePoster">重试生成</button>
+    </view>
+    <view wx:if="{{status === 'ready' && imagePath}}" class="preview-section">
+      <image class="poster-image" src="{{imagePath}}" mode="widthFix" show-menu-by-longpress="{{true}}" bindlongpress="savePoster" aria-label="生成的家族邀请海报，长按保存到相册"></image>
+      <text class="save-tip">可预览海报，长按图片保存到相册</text>
+      <button class="btn btn-primary save-btn" loading="{{saving}}" bindtap="savePoster">保存到相册</button>
+      <button class="btn btn-secondary regenerate-btn" bindtap="generatePoster">重新生成</button>
+    </view>
+  </block>
+
+  <!-- 小程序码落地页：查看不等于加入 -->
+  <block wx:if="{{mode === 'invite'}}">
+    <view wx:if="{{status === 'loading'}}" class="status-card loading-state">
+      <view class="loading-spinner"></view><text>正在验证邀请有效期与状态…</text>
+    </view>
+    <view wx:if="{{status === 'login'}}" class="card invitation-login">
+      <view class="family-emblem">家</view>
+      <view class="page-title">您收到一份家族邀请</view>
+      <text class="invitation-copy">{{errorMessage}}</text>
+      <button class="btn btn-primary" bindtap="goToLogin">登录后查看邀请</button>
+    </view>
+    <view wx:if="{{status === 'invitation' && invitation}}" class="card invitation-card">
+      <view class="family-emblem">家</view>
+      <view class="eyebrow">家族邀请</view>
+      <view class="invite-family-name">{{invitation.familyName}}</view>
+      <text class="invitation-copy">邀请您加入家族，共同记录珍贵的家族记忆。</text>
+      <text class="expiry-text">邀请有效期至 {{invitation.expiryText}}</text>
+      <view class="privacy-note">仅显示家族名称；查看邀请不会自动加入。</view>
+      <button wx:if="{{!invitation.alreadyMember}}" class="btn btn-primary join-btn" loading="{{joining}}" bindtap="confirmJoin">确认加入</button>
+      <button wx:else class="btn btn-primary join-btn" bindtap="goToFamily">您已是成员，进入家族</button>
+      <text wx:if="{{errorMessage}}" class="error-message">{{errorMessage}}</text>
+    </view>
+    <view wx:if="{{status === 'error'}}" class="status-card error-state">
+      <view class="error-title">邀请不可用</view>
+      <text class="error-message">{{errorMessage}}</text>
+      <button class="btn btn-primary retry-btn" bindtap="loadInvitation">重新验证</button>
+      <button class="btn btn-secondary home-btn" bindtap="goToFamily">返回家谱</button>
+    </view>
+  </block>
+
+  <canvas type="2d" id="posterCanvas" class="poster-canvas" aria-hidden="true"></canvas>
+</view>

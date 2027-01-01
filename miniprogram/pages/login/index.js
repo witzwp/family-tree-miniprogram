@@ -10,11 +10,14 @@ Page({
     canSubmit: false,
   },
 
-  onLoad() {
+  onLoad(options) {
+    if (!(options && options.invitation)) wx.removeStorageSync('pendingInvitationScene');
     // 检查是否已登录
     const app = getApp();
     if (app.globalData.isLoggedIn) {
-      if (app.globalData.isRegistered) {
+      if (options && options.invitation && wx.getStorageSync('pendingInvitationScene')) {
+        wx.redirectTo({ url: `/pages/family/poster?scene=${encodeURIComponent(wx.getStorageSync('pendingInvitationScene'))}` });
+      } else if (app.globalData.isRegistered) {
         wx.switchTab({ url: '/pages/family/tree' });
       } else {
         wx.redirectTo({ url: '/pages/welcome/index' });
@@ -62,6 +65,11 @@ Page({
 
           wx.showToast({ title: '登录成功', icon: 'success' });
           setTimeout(() => {
+            const pendingScene = wx.getStorageSync('pendingInvitationScene');
+            if (pendingScene) {
+              wx.redirectTo({ url: `/pages/family/poster?scene=${encodeURIComponent(pendingScene)}` });
+              return;
+            }
             wx.redirectTo({ url: '/pages/welcome/index' });
           }, 800);
         }).catch((err) => {

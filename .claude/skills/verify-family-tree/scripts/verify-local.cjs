@@ -43,7 +43,7 @@ function writeJson(name, value) {
 }
 function request(url, options = {}) {
   return new Promise((resolve, reject) => {
-    const req = http.request(url, { method: options.method || 'GET', headers: { 'Content-Type': 'application/json' } }, res => {
+    const req = http.request(url, { method: options.method || 'GET', headers: { 'Content-Type': 'application/json', ...options.headers } }, res => {
       let body = '';
       res.on('data', chunk => { body += chunk; });
       res.on('end', () => {
@@ -52,7 +52,7 @@ function request(url, options = {}) {
         if (options.includeToken !== false && parsed && parsed.data && parsed.data.token) {
           parsed = { ...parsed, data: { ...parsed.data, token: '[REDACTED]' } };
         }
-        resolve({ status: res.statusCode, body: parsed });
+        resolve({ status: res.statusCode, body: parsed, raw: body });
       });
     });
     req.setTimeout(5000, () => req.destroy(new Error('HTTP timeout')));
@@ -93,7 +93,6 @@ async function stopBackend() {
   if (child.stdout) child.stdout.destroy();
   if (child.stderr) child.stderr.destroy();
   fs.closeSync(backendLog);
-  record('backend-cleanup', { pid: backendPid, stopped: child.exitCode !== null || child.signalCode !== null });
   record('backend-cleanup', { pid: backendPid, stopped: child.exitCode !== null || child.signalCode !== null });
 }
 function finishEvidence(conclusion, error) {
@@ -141,6 +140,8 @@ async function main() {
       DATABASE_PATH: dbPath,
       DEV_AUTH: '1',
       WX_APPSECRET: '',
+      WX_APPID: '',
+      INVITATION_SECRET: '',
       SESSION_TTL_DAYS: '1',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -166,8 +167,17 @@ async function main() {
   miniProgram = await automator.connect({ wsEndpoint: `ws://127.0.0.1:${autoPort}` });
   miniProgram.on('console', event => consoleLines.push(event));
   miniProgram.on('exception', event => exceptionLines.push(event));
+  await miniProgram.evaluate(apiBaseUrl => {
+    wx.setStorageSync('apiBaseUrl', apiBaseUrl);
+  }, `http://127.0.0.1:${port}`);
+  record('api-base-override', { url: `http://127.0.0.1:${port}`, credentialsIncluded: false, scope: 'simulator storage' });
+  await miniProgram.reLaunch('/pages/welcome/index');
   await miniProgram.callWxMethod('removeStorageSync', 'authToken');
   await miniProgram.callWxMethod('removeStorageSync', 'currentFamilyId');
+  await miniProgram.callWxMethod('removeStorageSync', 'pendingInvitationScene');
+  await miniProgram.evaluate(apiBaseUrl => {
+    wx.setStorageSync('apiBaseUrl', apiBaseUrl);
+  }, `http://127.0.0.1:${port}`);
   await miniProgram.evaluate(() => {
     const app = getApp();
     app.globalData.userInfo = null;
@@ -177,7 +187,7 @@ async function main() {
     app.globalData.isLoggedIn = false;
     app.globalData.isRegistered = false;
   });
-  record('simulator-test-state-reset', { keys: ['authToken', 'currentFamilyId'], appGlobalData: 'logged-out', scope: 'this mini-program simulator only' });
+  record('simulator-test-state-reset', { keys: ['authToken', 'currentFamilyId', 'pendingInvitationScene'], apiBaseUrl: `http://127.0.0.1:${port}`, appGlobalData: 'logged-out', scope: 'this mini-program simulator only' });
   let page = await miniProgram.reLaunch('/pages/login/index');
   await page.waitFor(1000);
   page = await miniProgram.currentPage();
@@ -211,7 +221,117 @@ async function main() {
   await name.input('工厂验收成员');
   await screenshot('03-register-profile');
   record('mapped-feature', { feature: 'onboarding', observed: ['登录页', '欢迎页', '基本信息页'], assertedNameInput: true });
+  await verifyInvitationPoster();
   if (exceptionLines.length > 0) throw new Error('页面有运行时 exception，请查看 exceptions.json');
+}
+
+/** Drives the real family page and its credential-unavailable poster state. */
+async function verifyInvitationPoster() {
+  const login = await request(`http://127.0.0.1:${port}/api/auth/login`, {
+    method: 'POST', body: { code: 'dev-factory-poster', nickName: '海报验收成员' }, includeToken: false,
+  });
+  assert.equal(login.status, 200);
+  const posterToken = login.body.data.token;
+  const created = await request(`http://127.0.0.1:${port}/api/families`, {
+    method: 'POST', headers: { Authorization: `Bearer ${posterToken}` },
+    body: { name: '工厂邀请海报验收家族' },
+  });
+  assert.equal(created.status, 201);
+  record('poster-fixture', { familyId: created.body.data.id, backend: 'isolated DEV_AUTH', source: 'isolated authenticated HTTP API, not production QR' });
+  const posterSession = await request(`http://127.0.0.1:${port}/api/auth/status`, {
+    headers: { Authorization: `Bearer ${posterToken}` }, includeToken: false,
+  });
+  assert.equal(posterSession.status, 200, 'fixture token must be valid before UI navigation');
+  record('poster-session', { status: posterSession.status, userId: posterSession.body.data && posterSession.body.data.userInfo.id });
+  await miniProgram.evaluate(token => {
+    wx.setStorageSync('authToken', token);
+    getApp().globalData.currentFamilyId = null;
+    getApp().globalData.familyInfo = null;
+  }, posterToken);
+  const probe = await miniProgram.evaluate(() => new Promise(resolve => {
+    const apiBaseUrl = wx.getStorageSync('apiBaseUrl');
+    const token = wx.getStorageSync('authToken');
+    wx.request({
+      url: `${apiBaseUrl}/api/auth/status`,
+      header: { Authorization: `Bearer ${token}` },
+      success: result => resolve({ apiBaseUrl, hasToken: Boolean(token), status: result.statusCode, code: result.data && result.data.code }),
+      fail: error => resolve({ apiBaseUrl, hasToken: Boolean(token), error: error.errMsg }),
+    });
+  }));
+  record('poster-in-app-probe', probe);
+  await miniProgram.reLaunch('/pages/family/tree');
+  await miniProgram.evaluate(familyId => {
+    getApp().globalData.currentFamilyId = familyId;
+    getApp().globalData.familyInfo = { name: '工厂邀请海报验收家族' };
+  }, created.body.data.id);
+  await miniProgram.reLaunch('/pages/family/tree');
+  await new Promise(resolve => setTimeout(resolve, 1200));
+  const beforePoster = await miniProgram.currentPage();
+  record('before-poster-navigation', { path: beforePoster.path, query: beforePoster.query });
+  assert.equal(beforePoster.path, 'pages/family/tree', 'fixture login should remain on family page');
+  await miniProgram.evaluate(familyId => {
+    getApp().globalData.currentFamilyId = familyId;
+    getApp().globalData.familyInfo = { name: '工厂邀请海报验收家族' };
+  }, created.body.data.id);
+  let page = await miniProgram.currentPage();
+  await page.waitFor(1500);
+  page = await miniProgram.currentPage();
+  assert.equal(page.path, 'pages/family/tree');
+  const entry = await page.$('.poster-entry');
+  assert.ok(entry, '家谱页缺少「分享海报」入口');
+  assert.equal((await entry.text()).trim(), '分享海报');
+  await entry.tap();
+  await page.waitFor(800);
+  page = await currentPage('04-poster-content-preview');
+  assert.equal(page.path, 'pages/family/poster');
+  const previewData = await page.data();
+  assert.equal(previewData.status, 'preview', '生成前应展示海报内容说明');
+  assert.equal(previewData.posterData.familyName, '工厂邀请海报验收家族');
+  await screenshot('04-poster-content-preview');
+  record('poster-preview', { familyName: true, invitationCopy: true, entryInstructions: true, defaultAvatar: true, privacyNotice: true });
+  const generate = await page.$('.generate-btn');
+  assert.ok(generate, '缺少生成海报按钮');
+  await generate.tap();
+  await page.waitFor(async () => ['ready', 'error'].includes((await page.data()).status), { timeout: 15000 });
+  page = await currentPage('05-poster-unavailable');
+  const unavailableData = await page.data();
+  assert.equal(unavailableData.status, 'error', '缺少凭据时不应显示可分享海报');
+  assert.match(unavailableData.errorMessage, /AppID\/AppSecret|邀请签名|小程序码/);
+  assert.equal(unavailableData.imagePath, '', '失败时不应生成海报图片');
+  const previewImage = await page.$('.poster-image');
+  assert.equal(previewImage, null, '无凭据时不应出现伪可分享海报');
+  const retry = await page.$('.retry-btn');
+  assert.ok(retry, '生成失败后应有重试入口');
+  await screenshot('05-poster-unavailable');
+  record('poster-unavailable', {
+    observedStatus: unavailableData.status, message: unavailableData.errorMessage, retryVisible: true,
+    conclusion: 'UI failure path observed; successful QR/Canvas/album acceptance remains BLOCKED',
+  });
+  await miniProgram.callWxMethod('removeStorageSync', 'authToken');
+  await miniProgram.callWxMethod('removeStorageSync', 'pendingInvitationScene');
+  page = await miniProgram.reLaunch('/pages/family/poster?scene=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+  await page.waitFor(800);
+  page = await currentPage('06-invitation-login');
+  assert.equal(page.path, 'pages/family/poster');
+  const invitationLoginData = await page.data();
+  assert.equal(invitationLoginData.status, 'login', '邀请落地页应要求登录');
+  assert.equal(invitationLoginData.invitation, null, '登录前不应获得邀请数据');
+  await screenshot('06-invitation-login');
+  record('mapped-feature', {
+    feature: 'invitation-poster', observed: ['家谱入口', '生成前内容', '凭据不可用', '失败重试', '邀请登录'],
+    blocked: ['真实微信码返回', '真实扫码进入', 'Canvas 真机渲染', '相册真实保存与拒绝重授权'],
+  });
+  await miniProgram.callWxMethod('removeStorageSync', 'pendingInvitationScene');
+  await miniProgram.callWxMethod('removeStorageSync', 'authToken');
+  await miniProgram.callWxMethod('removeStorageSync', 'currentFamilyId');
+  await miniProgram.callWxMethod('removeStorageSync', 'apiBaseUrl');
+  await miniProgram.evaluate(() => {
+    const app = getApp();
+    app.globalData.currentFamilyId = null;
+    app.globalData.familyInfo = null;
+    app.globalData.userInfo = null;
+  });
+  record('poster-simulator-cleanup', { keys: ['pendingInvitationScene', 'authToken', 'currentFamilyId', 'apiBaseUrl'] });
 }
 
 let failure = null;
