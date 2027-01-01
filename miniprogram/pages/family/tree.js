@@ -143,6 +143,14 @@ Page({
     })
   },
 
+  // 跳转到邀请海报（服务端验证当前成员身份后才返回真实小程序码）
+  goToPoster() {
+    if (!app.globalData.currentFamilyId) return
+    wx.navigateTo({
+      url: '/pages/family/poster',
+    })
+  },
+
   // 跳转到搜索
   goToSearch() {
     wx.navigateTo({

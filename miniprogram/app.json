@@ -6,6 +6,7 @@
     "pages/register/relations",
     "pages/family/tree",
     "pages/family/select",
+    "pages/family/poster",
     "pages/family/timeline",
     "pages/statistics/index",
     "pages/member/detail",

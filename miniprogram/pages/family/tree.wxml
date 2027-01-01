@@ -1,9 +1,12 @@
 <!--pages/family/tree.wxml-->
 <view class="container tree-container">
   <!-- 家族选择栏 -->
-  <view class="family-bar" bindtap="goToSelectFamily">
-    <text class="family-name-text">{{familyName || '选择家族'}}</text>
-    <text class="family-arrow">></text>
+  <view class="family-bar">
+    <view class="family-selector" bindtap="goToSelectFamily">
+      <text class="family-name-text">{{familyName || '选择家族'}}</text>
+      <text class="family-arrow">></text>
+    </view>
+    <button class="poster-entry" wx:if="{{hasFamily}}" bindtap="goToPoster">分享海报</button>
   </view>
 
   <!-- 无家族提示 -->

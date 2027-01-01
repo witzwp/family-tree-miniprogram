@@ -69,3 +69,15 @@ CREATE TABLE IF NOT EXISTS family_members (
   UNIQUE (family_id, member_id)
 );
 CREATE INDEX IF NOT EXISTS idx_family_members_user ON family_members(user_id);
+
+-- 海报仅携带随机邀请 ID；服务端持久化其签名、家族、邀请人和有效期。
+CREATE TABLE IF NOT EXISTS family_invitations (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  public_id      TEXT UNIQUE NOT NULL,
+  family_id      INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  inviter_id     INTEGER NOT NULL REFERENCES users(id),
+  signature      TEXT NOT NULL,
+  expires_at     INTEGER NOT NULL,
+  created_at     TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS idx_family_invitations_expiry ON family_invitations(expires_at);
