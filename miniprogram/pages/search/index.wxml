@@ -62,35 +62,14 @@
 
   <!-- 搜索结果 -->
   <view wx:if="{{hasSearched && results.length > 0}}" class="results-list">
-    <view
-      class="result-item"
+    <member-card
       wx:for="{{results}}"
       wx:key="id"
+      member="{{item}}"
+      showMeta="{{true}}"
       data-id="{{item.id}}"
       bindtap="goToDetail"
-    >
-      <image class="avatar avatar-md" src="{{item.avatar || '/images/default-avatar.png'}}"></image>
-
-      <view class="result-info">
-        <view class="result-header">
-          <rich-text class="result-name" nodes="{{item.highlightedName}}"></rich-text>
-          <view class="result-tags">
-            <text class="tag tag-primary">第{{item.generation}}代</text>
-            <text class="tag {{item.gender === 'male' ? 'tag-male' : 'tag-female'}}">
-              {{item.gender === 'male' ? '男' : '女'}}
-            </text>
-          </view>
-        </view>
-        <view wx:if="{{item.birthplace}}" class="result-detail">
-          <text>籍贯: {{item.birthplace}}</text>
-        </view>
-        <view wx:if="{{item.currentLocation}}" class="result-detail">
-          <text>现居: {{item.currentLocation}}</text>
-        </view>
-      </view>
-
-      <text class="arrow-right">></text>
-    </view>
+    ></member-card>
   </view>
 
   <!-- 空状态 -->

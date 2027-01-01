@@ -51,6 +51,7 @@
   "lazyCodeLoading": "requiredComponents",
   "usingComponents": {
     "family-tree": "./components/family-tree/family-tree",
-    "mindmap": "./components/mindmap/mindmap"
+    "mindmap": "./components/mindmap/mindmap",
+    "member-card": "./components/member-card/member-card"
   }
 }

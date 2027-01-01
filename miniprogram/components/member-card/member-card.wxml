@@ -1,0 +1,26 @@
+<!--components/member-card/member-card.wxml-->
+<view class="member-card" bindtap="onTap">
+  <image
+    class="member-avatar"
+    src="{{member.avatar || '/images/default-avatar.png'}}"
+    mode="aspectFill"
+  ></image>
+  <view class="member-content">
+    <view class="member-header">
+      <text class="member-name">{{member.name}}</text>
+      <view class="member-tags">
+        <text class="member-tag member-generation">第{{member.generation}}代</text>
+        <text class="member-tag {{member.gender === 'male' ? 'tag-male' : 'tag-female'}}">
+          {{member.gender === 'male' ? '男' : '女'}}
+        </text>
+      </view>
+    </view>
+    <view wx:if="{{showMeta && member.birthplace}}" class="member-meta">
+      <text>籍贯: {{member.birthplace}}</text>
+    </view>
+    <view wx:if="{{showMeta && member.currentLocation}}" class="member-meta">
+      <text>现居: {{member.currentLocation}}</text>
+    </view>
+  </view>
+  <text class="member-arrow">></text>
+</view>
