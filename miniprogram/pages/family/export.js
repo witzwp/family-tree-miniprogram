@@ -18,7 +18,6 @@ Page({
     canShareFile: false,
     workingAction: '',
     taskId: '',
-    downloadUrl: '',
   },
 
   onLoad() {
@@ -31,6 +30,14 @@ Page({
     this.loadFamilies()
   },
 
+  async onShow() {
+    // The selector keeps this page alive; re-read the current family on return.
+    if (this.data.currentFamilyId !== Number(app.globalData.currentFamilyId || 0)) {
+      this.resetResult()
+    }
+    return this.loadFamilies()
+  },
+
   onUnload() {
     this.stopPolling()
   },
@@ -40,9 +47,12 @@ Page({
   },
 
   async loadFamilies() {
+    const requestId = (this.familyRequestId || 0) + 1
+    this.familyRequestId = requestId
     this.setData({ loading: true, loadError: '' })
     try {
       const res = await familyService.getFamilies()
+      if (requestId !== this.familyRequestId) return
       const families = res.data || []
       const currentFamilyId = Number(app.globalData.currentFamilyId)
       const selected = families.find(item => Number(item.id) === currentFamilyId)
@@ -53,6 +63,7 @@ Page({
         loading: false,
       })
     } catch (err) {
+      if (requestId !== this.familyRequestId) return
       this.setData({ loading: false, loadError: err.message || '家族列表加载失败' })
     }
   },
@@ -77,7 +88,7 @@ Page({
     this.taskId = ''
     this.downloadUrl = ''
     this.tempFilePath = ''
-    this.setData({ status: 'idle', statusText: '', fileName: '', expiresAt: '', workingAction: '', taskId: '', downloadUrl: '' })
+    this.setData({ status: 'idle', statusText: '', fileName: '', expiresAt: '', workingAction: '', taskId: '' })
   },
 
   async startExport() {
@@ -98,6 +109,13 @@ Page({
         })
       })
       if (!confirmed) return
+    }
+    const globalFamilyId = Number(app.globalData.currentFamilyId || 0)
+    if (!globalFamilyId || this.data.currentFamilyId !== globalFamilyId) {
+      this.resetResult()
+      await this.loadFamilies()
+      wx.showToast({ title: '当前家族已更新，请确认后再生成', icon: 'none' })
+      return
     }
     this.stopPolling()
     this.setData({ status: 'generating', statusText: '正在生成文件，请稍候…', fileName: '', workingAction: '' })
@@ -126,7 +144,7 @@ Page({
         this.tempFilePath = ''
         this.setData({
           status: 'ready', statusText: '文件已生成，请打开或转发。',
-          fileName: task.fileName, expiresAt: task.expiresAt, downloadUrl: download.data.downloadUrl,
+          fileName: task.fileName, expiresAt: task.expiresAt,
         })
         this.stopPolling()
         return
@@ -150,7 +168,7 @@ Page({
     this.stopPolling()
     this.downloadUrl = ''
     this.tempFilePath = ''
-    this.setData({ status: 'failed', statusText: err.message || '生成失败，请重试', workingAction: '', downloadUrl: '' })
+    this.setData({ status: 'failed', statusText: err.message || '生成失败，请重试', workingAction: '' })
   },
 
   retryExport() {
@@ -160,12 +178,12 @@ Page({
 
   /** Download requires both the current session and the opaque single-purpose token. */
   downloadArchive() {
-    if (!this.downloadUrl && !this.data.downloadUrl) return Promise.reject(new Error('请先生成导出文件'))
+    if (!this.downloadUrl) return Promise.reject(new Error('请先生成导出文件'))
     const config = require('../../config')
     const { getToken } = require('../../utils/request')
     return new Promise((resolve, reject) => {
       wx.downloadFile({
-        url: config.apiBaseUrl + (this.downloadUrl || this.data.downloadUrl),
+        url: config.apiBaseUrl + this.downloadUrl,
         header: { Authorization: `Bearer ${getToken()}` },
         success: res => {
           if (res.statusCode === 200 && res.tempFilePath) resolve(res.tempFilePath)

@@ -130,7 +130,7 @@ beforeAll(async () => {
 
 afterAll(() => {
   exportService.stopCleanup();
-  db.close();
+  fs.writeFileSync('/Users/wizhang/Library/Application Support/orca/chat-scratch/00bd81d69a940b357ce112a0954e3491/after-all-resource.json', JSON.stringify(process.getActiveResourcesInfo()));  db.close();
   for (const suffix of ['', '-wal', '-shm']) fs.rmSync(process.env.DATABASE_PATH + suffix, { force: true });
   fs.rmSync(process.env.EXPORT_DIR, { recursive: true, force: true });
   expect(tempPaths.every(p => !fs.existsSync(p))).toBe(true);
@@ -318,6 +318,8 @@ describe('授权、失败清理、限流与生命周期', () => {
     expect(interrupted).toBe(true);
   }, 30000);
 
+  // The real TCP slow-response expiry regression runs under node:test in
+  // export-expiry.node.test.cjs, avoiding Jest VM HTTP-timer incompatibility.
   test('离开家族后原会话也不能下载', async () => {
     const { task, rawToken } = await makeExport('xlsx');
     await api().post(`/api/families/${familyId}/leave`);
@@ -399,6 +401,10 @@ describe('授权、失败清理、限流与生命周期', () => {
     db.prepare("UPDATE export_tasks SET expires_at = '2000-01-01T00:00:00Z' WHERE id = ?").run(task.id);
     exportService.cleanupExpired(db);
     expect(fs.existsSync(filePath)).toBe(false);
+    for (let i = 0; i < 100; i += 1) {
+      if (!db.prepare('SELECT * FROM export_tasks WHERE id = ?').get(task.id)) break;
+      await new Promise(resolve => setTimeout(resolve, 10));
+    }
     expect(db.prepare('SELECT * FROM export_tasks WHERE id = ?').get(task.id)).toBeUndefined();
   }, 30000);
 });

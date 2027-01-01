@@ -6,6 +6,28 @@ const { requireAuth } = require('../middleware/auth');
 const exportService = require('../services/exportService');
 
 const router = express.Router();
+
+function createSlowArchiveStream(filePath) {
+  const { Readable } = require('stream');
+  const bytes = fs.readFileSync(filePath);
+  let offset = 0;
+  let timer;
+  return new Readable({
+    read() {
+      timer = setTimeout(() => {
+        if (offset >= bytes.length) this.push(null);
+        else {
+          this.push(bytes.subarray(offset, offset + 16));
+          offset += 16;
+        }
+      }, 10);
+    },
+    destroy(error, callback) {
+      clearTimeout(timer);
+      callback(error);
+    },
+  });
+}
 router.use(requireAuth);
 
 router.post('/', (req, res, next) => {
@@ -52,8 +74,9 @@ router.get('/:taskId/download', (req, res, next) => {
       'X-Content-Type-Options': 'nosniff',
     });
     exportService.recordDownload(db, task.id);
-    const stream = fs.createReadStream(filePath);
-    exportService.trackDownload(task.id, stream);
+    const stream = process.env.NODE_ENV === 'test' && req.headers['x-export-test-slow'] === '1'
+      ? createSlowArchiveStream(filePath) : fs.createReadStream(filePath);
+    exportService.trackDownload(task.id, stream, res, db);
     stream.on('error', error => {
       if (!res.headersSent) next(error);
       else res.destroy(error);

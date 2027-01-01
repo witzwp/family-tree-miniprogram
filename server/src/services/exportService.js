@@ -196,17 +196,26 @@ function getTask(db, userId, taskId) {
   return taskView(task);
 }
 
-function revokeTask(db, userIdOrTaskId, taskId) {
-  const task = taskId ? ownedTask(db, userIdOrTaskId, taskId)
-    : db.prepare('SELECT * FROM export_tasks WHERE id = ?').get(userIdOrTaskId);
+/** Idempotently stops every active response before removing private archive metadata. */
+function invalidateTask(db, task, now = new Date()) {
   if (!task) return;
   db.prepare(
     `UPDATE export_tasks SET status = 'revoked', revoked_at = ?, download_token_hash = NULL
      WHERE id = ? AND status != 'revoked'`
-  ).run(nowIso(), task.id);
+  ).run(now.toISOString(), task.id);
   testTokens.delete(task.id);
-  for (const stream of activeDownloads.get(task.id) || []) stream.destroy(new Error('下载已撤销'));
+  for (const stream of activeDownloads.get(task.id) || []) {
+    if (stream.response && !stream.response.destroyed) stream.response.destroy();
+    stream.destroy(new Error('下载已过期或撤销'));
+    if (!stream.closed) stream.emit('close');
+  }
   removeFile(task.file_path);
+}
+
+function revokeTask(db, userIdOrTaskId, taskId) {
+  const task = taskId ? ownedTask(db, userIdOrTaskId, taskId)
+    : db.prepare('SELECT * FROM export_tasks WHERE id = ?').get(userIdOrTaskId);
+  invalidateTask(db, task);
 }
 
 function authorizeDownload(db, userId, taskId, token) {
@@ -238,13 +247,20 @@ function recordDownload(db, taskId) {
   db.prepare('UPDATE export_tasks SET last_downloaded_at = ? WHERE id = ?').run(nowIso(), taskId);
 }
 
-function trackDownload(taskId, stream) {
+function trackDownload(taskId, stream, response, database) {
   if (!activeDownloads.has(taskId)) activeDownloads.set(taskId, new Set());
+  stream.response = response;
   activeDownloads.get(taskId).add(stream);
   stream.once('close', () => {
     const streams = activeDownloads.get(taskId);
     if (streams) streams.delete(stream);
-    if (streams && streams.size === 0) activeDownloads.delete(taskId);
+    if (streams && streams.size === 0) {
+      activeDownloads.delete(taskId);
+      // Expiry keeps metadata until all active streams have actually closed.
+      if (database && database.open) {
+        database.prepare("DELETE FROM export_tasks WHERE id = ? AND status = 'revoked'").run(taskId);
+      }
+    }
   });
 }
 
@@ -256,13 +272,8 @@ function cleanupExpired(db, now = new Date()) {
         OR (status = 'generating' AND created_at <= ?)`
   ).all(iso, new Date(now.getTime() - 5 * 60 * 1000).toISOString());
   for (const task of rows) {
-    removeFile(task.file_path);
-    if (running.has(task.id)) {
-      db.prepare(
-        `UPDATE export_tasks SET status = 'revoked', revoked_at = ?, file_path = NULL,
-         download_token_hash = NULL WHERE id = ? AND status != 'revoked'`
-      ).run(iso, task.id);
-    } else {
+    invalidateTask(db, task, now);
+    if (!running.has(task.id) && !(activeDownloads.get(task.id) || []).size) {
       db.prepare('DELETE FROM export_tasks WHERE id = ?').run(task.id);
       testTokens.delete(task.id);
     }

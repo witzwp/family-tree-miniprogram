@@ -15,7 +15,11 @@ let downloadHandler;
 
 function loadPage(currentFamilyId = 7) {
   const calls = [];
-  global.getApp = () => ({ globalData: { currentFamilyId } });
+  let globalFamilyId = currentFamilyId;
+  const app = { globalData: { currentFamilyId: globalFamilyId } };
+  global.getApp = () => app;
+  page = null;
+  global.getCurrentPages = () => [page];
   global.wx = wxMock;
   global.Page = definition => { page = definition; };
   jest.isolateModules(() => require('../miniprogram/pages/family/export'));
@@ -30,8 +34,17 @@ function loadPage(currentFamilyId = 7) {
   page.tempFilePath = '';
   page.taskId = '';
   page.pollTimer = null;
-  page.setData({ canShareFile: true });
-  return calls;
+  const loaded = page.onLoad();
+  return {
+    calls,
+    loaded,
+    selectFamilyOnSelector(id) {
+      globalFamilyId = id;
+      app.globalData.currentFamilyId = id;
+      // The selector returns to this retained page; its framework calls onShow.
+      return page.onShow();
+    },
+  };
 }
 
 beforeEach(() => {
@@ -80,7 +93,8 @@ describe('导出页面状态与隐私', () => {
     expect(page.data.status).toBe('ready');
     expect(page.data.statusText).toContain('已生成');
     expect(page.data.fileName).toContain('.xlsx');
-    expect(page.data.downloadUrl).toContain('opaque-fiction-token');
+    expect(page.downloadUrl).toContain('opaque-fiction-token');
+    expect(Object.prototype.hasOwnProperty.call(page.data, 'downloadUrl')).toBe(false);
     expect(wxMock.showModal).not.toHaveBeenCalled();
   });
 
@@ -105,6 +119,40 @@ describe('导出页面状态与隐私', () => {
     expect(page.data.status).toBe('failed');
     await page.retryExport();
     expect(service.createExport).toHaveBeenCalledTimes(2);
+  });
+
+  test('选择器返回保留页后 onShow 刷新家族、清除旧结果且只生成新家族', async () => {
+    const lifecycle = loadPage(7);
+    await lifecycle.loaded;
+    service.getFamilies.mockResolvedValue({ code: 0, data: [
+      { id: 7, name: '虚构家族A' }, { id: 8, name: '虚构家族B' },
+    ] });
+    await lifecycle.selectFamilyOnSelector(8);
+    expect(page.data.currentFamilyId).toBe(8);
+    expect(page.data.familyName).toBe('虚构家族B');
+    expect(page.data.status).toBe('idle');
+    expect(page.downloadUrl).toBe('');
+    await page.startExport();
+    expect(service.createExport).toHaveBeenCalledWith({ familyId: 8, format: 'xlsx', includeContacts: false });
+  });
+
+  test('生成前再次确认当前家族，防止确认弹窗期间切换旧家族', async () => {
+    const lifecycle = loadPage(7);
+    await lifecycle.loaded;
+    page.setData({ includeContacts: true });
+    service.getFamilies.mockResolvedValue({ code: 0, data: [
+      { id: 7, name: '虚构家族A' }, { id: 8, name: '虚构家族B' },
+    ] });
+    await lifecycle.selectFamilyOnSelector(8);
+    modalHandler = options => {
+      // A retained selector can change global state while this modal is open.
+      global.getApp().globalData.currentFamilyId = 7;
+      options.success({ confirm: true });
+    };
+    await page.startExport();
+    expect(page.data.currentFamilyId).toBe(7);
+    expect(page.data.status).not.toBe('generating');
+    expect(service.createExport).not.toHaveBeenCalled();
   });
 
   test('生成中不可更改格式或联系方式', async () => {

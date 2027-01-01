@@ -185,6 +185,35 @@ async function main() {
   writeJson('export-page-ready.json', { path: page.path, data: exportReady });
   assert.equal(exportReady.status, 'ready');
   await screenshot('02-export-ready');
+  const familyA = await miniProgram.evaluate(() => getApp().globalData.currentFamilyId);
+  await miniProgram.evaluate(async () => {
+    await require('services/family.js').createFamily({ name: '虚构导出家族B', description: '保留页生命周期回归' });
+  });
+  const selector = await miniProgram.navigateTo('/pages/family/select');
+  await selector.waitFor(600);
+  const familyCards = await selector.$$('.family-card');
+  assert.ok(familyCards.length >= 2, 'Expected two fictional families for switch test');
+  await familyCards[1].tap();
+  await selector.waitFor(1600);
+  page = await miniProgram.currentPage();
+  const switched = await page.data();
+  assert.equal(page.path, 'pages/family/export');
+  assert.equal(switched.currentFamilyId, 2);
+  assert.equal(switched.familyName, '虚构导出家族B');
+  assert.equal(switched.status, 'idle');
+  writeJson('family-switch-return.json', {
+    previousFamilyId: familyA,
+    appFamilyId: await miniProgram.evaluate(() => getApp().globalData.currentFamilyId),
+    page: { path: page.path, currentFamilyId: switched.currentFamilyId, familyName: switched.familyName, status: switched.status },
+  });
+  await screenshot('02b-family-switch-return');
+  await (await page.$('.generate-btn')).tap();
+  await page.waitFor(async () => ['ready', 'failed'].includes((await page.data()).status), { timeout: 15000 });
+  const switchedReady = await page.data();
+  assert.equal(switchedReady.status, 'ready');
+  assert.equal(switchedReady.currentFamilyId, 2);
+  assert.ok(switchedReady.fileName.includes('虚构导出家族B'));
+  writeJson('family-switch-generated.json', { familyId: switchedReady.currentFamilyId, fileName: switchedReady.fileName, status: switchedReady.status });
   await (await page.$('.open-file-btn')).tap();
   await page.waitFor(2000);
   const openedPage = await page.data();
@@ -192,20 +221,11 @@ async function main() {
   record('open-page-observation', { statusText: openedPage.statusText, workingAction: openedPage.workingAction });
   const diagnostic = await miniProgram.evaluate(() => {
     const current = getCurrentPages()[getCurrentPages().length - 1];
-    return { hasInstanceUrl: Boolean(current.downloadUrl), dataUrlLength: (current.data.downloadUrl || '').length,
+    return { hasInstanceUrl: Boolean(current.downloadUrl), hasDataDownloadUrl: Object.hasOwn(current.data, 'downloadUrl'),
       taskId: current.taskId, dataTaskId: current.data.taskId, status: current.data.status };
   });
   record('page-instance-diagnostic', diagnostic);
-  // Page methods read data.downloadUrl; the direct check uses its redacted representation.
-  const downloadPath = await miniProgram.evaluate(() => {
-    const current = getCurrentPages()[getCurrentPages().length - 1];
-    return current.data.downloadUrl;
-  });
-  if (!downloadPath) {
-    record('simulator-download-blocked', { reason: 'No URL in observed page data; see page-instance-diagnostic' });
-    record('blocked-checks', ['physical device save', 'real recipient file forward', 'native file preview on device']);
-    return;
-  }
+  if (diagnostic.hasDataDownloadUrl) throw new Error('Raw download URL must not be exposed in page data');
   record('simulator-open-document', {
     observedStatusText: openedPage.statusText,
     proof: 'Real .open-file-btn tap caused the page download and openDocument invocation; not a physical device.',
