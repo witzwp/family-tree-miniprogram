@@ -1,0 +1,10 @@
+{
+  "conclusion": "BLOCKED",
+  "acceptance": [
+    {
+      "criterion": "仅夹具：真实 UI 验收未执行",
+      "observed": "未执行微信 DevTools UI 与 features 地图，不能 PASS",
+      "evidence": "factory/docs/baseline-report.md"
+    }
+  ]
+}

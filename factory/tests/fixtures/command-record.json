@@ -1,0 +1,6 @@
+{
+  "argv": ["node", "--check", "factory/lib/intake.js"],
+  "exitCode": 0,
+  "cwd": "/Users/wizhang/orca/workspaces/family-tree-miniprogram/family-tree-issue-factory",
+  "log": "factory/docs/verification-report.md"
+}

@@ -17,7 +17,8 @@ yarn-error.log*
 .DS_Store
 Thumbs.db
 
-# 云开发
+# 已移除的微信云开发残留（v2 使用 server/ Express + SQLite）
+cloud/
 cloudbase-env.json
 
 # 敏感信息

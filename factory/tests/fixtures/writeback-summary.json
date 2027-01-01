@@ -1,0 +1,11 @@
+{
+  "implementationSummary": "仅用于验证 dry-run 格式；没有实现、合并或关闭任何产品 Issue。",
+  "conclusion": "PASS",
+  "acceptance": [
+    {
+      "criterion": "夹具验收标准",
+      "result": "fixture-only",
+      "evidence": "factory/tests/factory.test.js"
+    }
+  ]
+}
