@@ -82,23 +82,15 @@
     <view class="generation-group" wx:for="{{generationList}}" wx:key="generation">
       <view class="generation-title">第 {{item.generation}} 代</view>
       <view class="member-list">
-        <view 
-          class="member-item" 
+        <member-card
           wx:for="{{item.members}}"
           wx:for-item="member"
           wx:key="id"
+          member="{{member}}"
+          showMeta="{{true}}"
           data-id="{{member.id}}"
           bindtap="goToMemberDetail"
-        >
-          <image class="avatar avatar-sm" src="{{member.avatar || '/images/default-avatar.png'}}"></image>
-          <view class="member-info">
-            <text class="member-name">{{member.name}}</text>
-            <text class="member-location" wx:if="{{member.currentLocation}}">{{member.currentLocation}}</text>
-          </view>
-          <view class="member-tag {{member.gender === 'male' ? 'tag-male' : 'tag-female'}}">
-            {{member.gender === 'male' ? '男' : '女'}}
-          </view>
-        </view>
+        ></member-card>
       </view>
     </view>
   </view>
