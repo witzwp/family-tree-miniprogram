@@ -5,6 +5,8 @@
 const config = {
   apiBaseUrl: 'http://127.0.0.1:3000',
   tokenKey: 'authToken',
+  // Public template identifier only; AppSecret/access tokens never belong in the mini program.
+  birthdayTemplateId: '',
 };
 
 module.exports = config;

@@ -66,7 +66,7 @@ SQLite 单文件数据库，备份 = 复制一个文件；无云开发套餐费�
 ### 6. 数据统计
 - 总人数、辈分分布、性别比例、地域分布
 - 姓氏 TOP10、平均年龄子女数、出生年份跨度
-- 生日提醒（客户端基于生日数据计算）
+- 生日提醒（后端基于 Asia/Shanghai 权威计算近期生日；小程序主动逐节点订阅微信提醒）
 
 ---
 
@@ -165,6 +165,12 @@ PUT    /api/members/:id             更新
 DELETE /api/members/:id             删除（有子女禁止）
 GET    /api/members/tree?familyId=&rootId=&depth=   家谱树
 GET    /api/members/stats?familyId= 家族统计
+GET    /api/birthdays?familyId=      未来 30 天生日（服务端权威计算）
+GET    /api/reminders/settings       当前用户提醒设置
+PUT    /api/reminders/settings       更新当前用户设置
+PUT    /api/reminders/members/:id    当前成员 override / 关闭
+POST   /api/reminders/consents       幂等记录一次性订阅授权
+GET    /api/reminders/capability     仅返回推送能力布尔标志
 ```
 
 ### 家族
@@ -207,7 +213,7 @@ POST /api/families/:id/leave
 
 ---
 
-## 📱 页面清单（13 页，路径不变）
+## 📱 页面清单（14 页；新增生日页，既有路径不变）
 
 | 页面 | 说明 |
 |------|------|
@@ -218,6 +224,7 @@ POST /api/families/:id/leave
 | pages/family/tree | 家谱首页（树形/脑图） |
 | pages/family/select | 家族切换/创建 |
 | pages/family/timeline | 时间轴视图 |
+| pages/birthday/index | 近期生日与逐节点订阅设置 |
 | pages/member/detail | 成员详情 |
 | pages/member/add | 添加成员 |
 | pages/member/edit | 编辑成员 |
@@ -243,7 +250,7 @@ POST /api/families/:id/leave
 |------|------|------|
 | v2.0 重构 | SPEC 重定义、自建后端（Express+SQLite）、前端服务层改造、移除云开发 | 进行中 |
 | v2.1 | 成员多配偶关系边表、家族公告、操作日志 | 待规划 |
-| v2.2 | 生日提醒推送、数据导出 Excel/PDF、分享海报 | 待规划 |
+| v2.2 | 生日提醒推送、数据导出 Excel/PDF、分享海报 | 生日提醒本地实现中；真实微信/部署待验证 |
 | v2.3 | 家族相册 / 事迹文章（长辈生平） | 待规划 |
 
 ---

@@ -87,22 +87,27 @@ function createMember(userId, data) {
  * @param {number|string} id - Member id.
  * @return {{code: number, message?: string, data?: Object}}
  */
-function getMember(id) {
+function getMember(id, userId) {
   const member = db.prepare('SELECT * FROM members WHERE id = ?').get(id);
   if (!member) {
     return { code: -1, message: '成员不存在' };
+  }
+  if (userId !== undefined) {
+    const access = db.prepare('SELECT 1 AS ok FROM family_members WHERE user_id = ? AND family_id = ?')
+      .get(userId, member.family_id);
+    if (!access) return { code: 403, message: '无权访问该成员' };
   }
 
   const relations = {};
   for (const rel of ['father', 'mother', 'spouse']) {
     const relId = member[`${rel}_id`];
     if (relId) {
-      relations[rel] = serialize(db.prepare('SELECT * FROM members WHERE id = ?').get(relId));
+      relations[rel] = serialize(db.prepare('SELECT * FROM members WHERE id = ? AND family_id = ?').get(relId, member.family_id));
     }
   }
   relations.children = db.prepare(
-    'SELECT * FROM members WHERE father_id = ? OR mother_id = ?'
-  ).all(id, id).map(serialize);
+    'SELECT * FROM members WHERE (father_id = ? OR mother_id = ?) AND family_id = ?'
+  ).all(id, id, member.family_id).map(serialize);
 
   return { code: 0, data: { ...serialize(member), relations } };
 }
@@ -115,9 +120,20 @@ function getMember(id) {
  * @return {{code: number, message: string}}
  */
 function updateMember(userId, id, data) {
-  const existing = db.prepare('SELECT id FROM members WHERE id = ?').get(id);
+  const existing = db.prepare('SELECT id, family_id FROM members WHERE id = ?').get(id);
   if (!existing) {
     return { code: -1, message: '成员不存在' };
+  }
+  if (!db.prepare('SELECT 1 AS ok FROM family_members WHERE user_id = ? AND family_id = ?').get(userId, existing.family_id)) {
+    return { code: 403, message: '无权修改该成员' };
+  }
+  if (data.familyId !== undefined && Number(data.familyId) !== existing.family_id) {
+    return { code: -1, message: '不允许转移成员家族' };
+  }
+  for (const key of ['fatherId', 'motherId', 'spouseId']) {
+    if (data[key] && !db.prepare('SELECT id FROM members WHERE id = ? AND family_id = ?').get(data[key], existing.family_id)) {
+      return { code: -1, message: '关系成员必须属于同一家族' };
+    }
   }
 
   const updates = {};
@@ -132,10 +148,11 @@ function updateMember(userId, id, data) {
 
   if (updates.father_id || updates.mother_id) {
     const parentId = updates.father_id || updates.mother_id;
-    const parent = db.prepare('SELECT generation FROM members WHERE id = ?').get(parentId);
+    const parent = db.prepare('SELECT generation FROM members WHERE id = ? AND family_id = ?').get(parentId, existing.family_id);
     if (parent) updates.generation = (parent.generation || 1) + 1;
   }
   updates.updated_by = userId;
+  updates.family_id = existing.family_id;
 
   const keys = Object.keys(updates);
   if (keys.length > 0) {
@@ -153,18 +170,23 @@ function updateMember(userId, id, data) {
  * @return {{code: number, message: string}}
  */
 function deleteMember(userId, id) {
+  const existing = db.prepare('SELECT id, family_id FROM members WHERE id = ?').get(id);
+  if (!existing) return { code: -1, message: '成员不存在' };
+  if (!db.prepare('SELECT 1 AS ok FROM family_members WHERE user_id = ? AND family_id = ?').get(userId, existing.family_id)) {
+    return { code: 403, message: '无权删除该成员' };
+  }
   const children = db.prepare(
-    'SELECT COUNT(*) AS n FROM members WHERE father_id = ? OR mother_id = ?'
-  ).get(id, id);
+    'SELECT COUNT(*) AS n FROM members WHERE (father_id = ? OR mother_id = ?) AND family_id = ?'
+  ).get(id, id, existing.family_id);
   if (children.n > 0) {
     return { code: -1, message: '该成员有子女，无法删除' };
   }
   // 解除他人对自己的引用
   const unlink = db.transaction(() => {
-    db.prepare('UPDATE members SET father_id = NULL WHERE father_id = ?').run(id);
-    db.prepare('UPDATE members SET mother_id = NULL WHERE mother_id = ?').run(id);
-    db.prepare('UPDATE members SET spouse_id = NULL WHERE spouse_id = ?').run(id);
-    db.prepare('DELETE FROM members WHERE id = ?').run(id);
+    db.prepare('UPDATE members SET father_id = NULL WHERE father_id = ? AND family_id = ?').run(id, existing.family_id);
+    db.prepare('UPDATE members SET mother_id = NULL WHERE mother_id = ? AND family_id = ?').run(id, existing.family_id);
+    db.prepare('UPDATE members SET spouse_id = NULL WHERE spouse_id = ? AND family_id = ?').run(id, existing.family_id);
+    db.prepare('DELETE FROM members WHERE id = ? AND family_id = ?').run(id, existing.family_id);
   });
   unlink();
   return { code: 0, message: '删除成功' };

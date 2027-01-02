@@ -19,6 +19,7 @@
 4. **智能搜索** - 精确/模糊搜索、按辈分性别筛选
 5. **数据统计** - 家族人数、辈分分布、姓氏 TOP10
 6. **多家族** - 一个用户可创建/加入多个家族并随时切换
+7. **生日提醒** - 近期生日、非闰年 2 月 29 日规则、逐节点一次性订阅与失败审计
 
 ## 📖 详细规格
 
@@ -35,7 +36,7 @@
 
 ```
 ├── miniprogram/        # 小程序前端
-│   ├── pages/          # 13 个页面
+│   ├── pages/          # 14 个页面（含近期生日）
 │   ├── components/     # family-tree / mindmap 组件
 │   ├── services/       # API 服务层（页面不直接发请求）
 │   ├── utils/          # request 封装、工具函数
@@ -59,7 +60,7 @@ npm run seed                # 可选：生成演示家族数据
 npm start                   # http://127.0.0.1:3000
 
 # 2. 运行测试
-npm test                    # 后端 API 测试（15 个）
+npm test                    # 后端 API / 生日 / 权限 / 调度测试
 cd .. && npm test           # 前端单元测试
 
 # 3. 打开小程序
@@ -68,6 +69,10 @@ cd .. && npm test           # 前端单元测试
 # 未配置 WX_APPSECRET 时后端处于 DEV_AUTH 模式：任何微信登录都会
 # 映射到固定的本地开发身份（dev-wxuser），方便脱机调试。
 ```
+
+## 🎂 生日提醒
+
+配置、升级迁移、一次性授权、Asia/Shanghai 调度、systemd/cron 示例、失败恢复和真实微信验证边界见 [docs/BIRTHDAY_REMINDERS.md](./docs/BIRTHDAY_REMINDERS.md)。默认 `BIRTHDAY_REMINDERS_ENABLED=false`；真实授权、送达和长期 timer 未配置时必须标记 BLOCKED。
 
 ## 📅 开发计划
 

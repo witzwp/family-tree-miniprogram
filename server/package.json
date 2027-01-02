@@ -8,6 +8,8 @@
     "start": "node src/index.js",
     "dev": "node --watch src/index.js",
     "seed": "node src/db/seed.js",
+    "db:migrate": "node src/db/migrate.js",
+    "reminders:run": "node src/jobs/runBirthdayReminders.js",
     "test": "jest --runInBand"
   },
   "engines": {
