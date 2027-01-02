@@ -10,18 +10,25 @@
     "seed": "node src/db/seed.js",
     "db:migrate": "node src/db/migrate.js",
     "reminders:run": "node src/jobs/runBirthdayReminders.js",
-    "test": "jest --runInBand"
+    "test": "node --experimental-vm-modules ./node_modules/jest/bin/jest.js --runInBand --testMatch '<rootDir>/test/*.test.js' && node --test test/export-expiry.node.test.cjs"
   },
   "engines": {
     "node": ">=20"
   },
   "dependencies": {
     "better-sqlite3": "^12.2.0",
-    "express": "^4.21.2"
+    "exceljs": "4.4.0",
+    "express": "^4.21.2",
+    "pdfkit": "0.22.0"
   },
   "devDependencies": {
     "jest": "^30.4.2",
+    "pdfjs-dist": "4.10.38",
     "supertest": "^7.1.1"
+  },
+  "overrides": {
+    "unzipper": "0.12.5",
+    "uuid": "11.1.1"
   },
   "allowScripts": {
     "better-sqlite3@12.11.1": true

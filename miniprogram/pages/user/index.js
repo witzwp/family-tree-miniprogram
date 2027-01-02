@@ -66,6 +66,11 @@ Page({
     })
   },
 
+  // 导出当前家族的结构化 Excel / PDF 档案
+  goToExport() {
+    wx.navigateTo({ url: '/pages/family/export' })
+  },
+
   // 显示统计
   showStats() {
     memberService.getStats({}).then(res => {

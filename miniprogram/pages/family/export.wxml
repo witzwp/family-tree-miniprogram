@@ -1,0 +1,62 @@
+<view class="container export-container">
+  <view class="export-header">
+    <text class="export-title">家族数据导出</text>
+    <text class="export-subtitle">留存结构化家族档案，不包含账号或登录信息</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="state-card">正在加载家族…</view>
+  <view wx:elif="{{loadError}}" class="state-card error-card">
+    <text>{{loadError}}</text>
+    <button class="btn btn-primary" bindtap="loadFamilies">重试</button>
+  </view>
+  <block wx:else>
+    <view class="form-card">
+      <text class="section-label">导出范围</text>
+      <view class="current-family">{{familyName || '尚未选择当前家族'}}</view>
+      <text class="field-help">仅可导出当前家族；切换请返回家谱页。</text>
+      <button wx:if="{{!currentFamilyId}}" class="btn btn-primary select-family" bindtap="goToSelectFamily">选择或创建家族</button>
+
+      <text class="section-label format-label">文件格式</text>
+      <view class="format-options" role="radiogroup">
+        <view class="format-option {{format === 'xlsx' ? 'active' : ''}}" data-format="xlsx" bindtap="selectFormat">
+          <text class="format-name">Excel 表格</text>
+          <text class="format-desc">成员信息 + 家庭关系工作表</text>
+        </view>
+        <view class="format-option {{format === 'pdf' ? 'active' : ''}}" data-format="pdf" bindtap="selectFormat">
+          <text class="format-name">PDF 文档</text>
+          <text class="format-desc">中文成员档案与关系说明</text>
+        </view>
+      </view>
+
+      <view class="privacy-option">
+        <view class="privacy-copy">
+          <text>包含手机号和微信号</text>
+          <text class="field-help">默认关闭；开启后还需二次确认</text>
+        </view>
+        <switch class="contact-switch" checked="{{includeContacts}}" color="#8B4513" bindchange="toggleContacts" />
+      </view>
+    </view>
+
+    <view class="privacy-note">
+      默认导出姓名、性别、出生/已故日期、籍贯、现居地、辈分、简介及成员关系。临时下载 15 分钟内有效。
+    </view>
+
+    <button wx:if="{{status === 'idle'}}" class="btn btn-primary generate-btn" disabled="{{!currentFamilyId}}" bindtap="startExport">生成 {{format === 'xlsx' ? 'Excel' : 'PDF'}} 档案</button>
+    <button wx:if="{{status === 'failed'}}" class="btn btn-primary generate-btn retry-btn" bindtap="retryExport">重试生成</button>
+
+    <view wx:if="{{status !== 'idle'}}" class="result-card {{status}}">
+      <text class="result-status">{{status === 'generating' ? '生成中' : status === 'ready' ? '已生成' : '生成失败'}}</text>
+      <text class="result-message">{{statusText}}</text>
+      <text wx:if="{{fileName}}" class="result-file">{{fileName}}</text>
+      <text wx:if="{{expiresAt}}" class="field-help">临时下载有效期至 {{expiresAt}}</text>
+    </view>
+
+    <block wx:if="{{status === 'ready'}}">
+      <button class="btn btn-primary open-file-btn" disabled="{{workingAction !== ''}}" bindtap="openExport">{{workingAction === 'open' ? '正在下载…' : '打开文件'}}</button>
+      <button class="btn btn-secondary share-file-btn" disabled="{{workingAction !== ''}}" bindtap="shareExport">{{workingAction === 'share' ? '正在下载…' : '转发文件'}}</button>
+      <button class="text-btn" bindtap="showSaveHelp">如何保存到手机？</button>
+      <button class="text-btn revoke-btn" bindtap="revokeExport">撤销临时下载</button>
+    </block>
+    <text wx:if="{{status === 'ready' && !canShareFile}}" class="field-help unsupported-help">当前微信版本不支持直接文件转发；请升级微信，或打开文件后使用右上角菜单。</text>
+  </block>
+</view>

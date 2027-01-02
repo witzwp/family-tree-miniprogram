@@ -43,6 +43,12 @@
         <text class="arrow">></text>
       </view>
 
+      <view class="menu-item export-entry" bindtap="goToExport">
+        <image class="menu-icon" src="/images/icon-export.png"></image>
+        <text class="menu-text">数据导出</text>
+        <text class="arrow">></text>
+      </view>
+
       <view class="menu-item" bindtap="showStats">
         <image class="menu-icon" src="/images/icon-stats.png"></image>
         <text class="menu-text">家族统计</text>

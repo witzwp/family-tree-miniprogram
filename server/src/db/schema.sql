@@ -70,6 +70,26 @@ CREATE TABLE IF NOT EXISTS family_members (
 );
 CREATE INDEX IF NOT EXISTS idx_family_members_user ON family_members(user_id);
 
+-- 档案导出任务：下载原令牌只返回给创建者，数据库仅存 SHA-256 摘要。
+CREATE TABLE IF NOT EXISTS export_tasks (
+  id                TEXT PRIMARY KEY,
+  family_id         INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
+  user_id           INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  format            TEXT NOT NULL CHECK (format IN ('xlsx', 'pdf')),
+  include_contacts  INTEGER NOT NULL DEFAULT 0,
+  status            TEXT NOT NULL CHECK (status IN ('generating', 'ready', 'failed', 'revoked')),
+  file_path         TEXT,
+  file_name         TEXT,
+  download_token_hash TEXT UNIQUE,
+  created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+  expires_at        TEXT NOT NULL,
+  revoked_at        TEXT,
+  last_downloaded_at TEXT,
+  error_message     TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_export_tasks_user ON export_tasks(user_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_export_tasks_expiry ON export_tasks(status, expires_at);
+
 -- 生日提醒：NULL 设置字段继承上一级；授权是一次性发送额度的本地账本。
 CREATE TABLE IF NOT EXISTS user_reminder_settings (
   user_id         INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
