@@ -11,8 +11,6 @@ function migrate(db) {
   const applied = db.prepare('SELECT version FROM schema_migrations').all().map((row) => row.version);
   for (const file of files) {
     const version = Number(file.split('_')[0]);
-    if (applied.includes(version)) continue;
-    const sql = fs.readFileSync(path.join(directory, file), 'utf8');
     if (file.startsWith('002_')) {
       const columns = db.prepare('PRAGMA table_info(subscription_grants)').all().map((column) => column.name);
       if (columns.includes('occurrence_date')) {
@@ -20,10 +18,14 @@ function migrate(db) {
           .run(version, new Date().toISOString());
         continue;
       }
+      // A version row alone must not suppress repair of an interrupted/incomplete upgrade.
+    } else if (applied.includes(version)) {
+      continue;
     }
+    const sql = fs.readFileSync(path.join(directory, file), 'utf8');
     db.transaction(() => {
       db.exec(sql);
-      db.prepare('INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)')
+      db.prepare('INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)')
         .run(version, new Date().toISOString());
     })();
   }
