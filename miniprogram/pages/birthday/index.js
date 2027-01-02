@@ -37,6 +37,7 @@ Page({
       ]);
       const members = (listResponse.data.members || []).map((member) => ({
         ...member,
+        configuredOffsets: member.configuredOffsets.length ? member.configuredOffsets : [7, 1, 0],
         countdownText: member.countdownDays === 0 ? '今天' : `${member.countdownDays}天后`,
         nodes: member.nodes.map((node) => ({
           ...node,
@@ -66,7 +67,7 @@ Page({
     const { id, enabled } = event.currentTarget.dataset;
     const member = this.data.members.find((item) => String(item.memberId) === String(id));
     try {
-      await reminder.saveMemberSettings(id, !enabled, member.effectiveOffsets.length ? member.effectiveOffsets : [7, 1, 0]);
+      await reminder.saveMemberSettings(id, !enabled, member.configuredOffsets || [7, 1, 0]);
       await this.reload();
     } catch (_) {
       wx.showToast({ title: '成员设置保存失败', icon: 'none' });

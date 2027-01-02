@@ -35,3 +35,6 @@ coverage/
 # 自建后端
 server/data/
 server/.env
+
+# 本地公开的微信订阅模板 ID（无 AppSecret/token）
+miniprogram/config.reminder.local.js

@@ -43,7 +43,7 @@
 npm --prefix server run db:migrate
 ```
 
-`server/src/db/migrations/001_birthday_reminders.sql` 只创建新表/索引；`schema_migrations` 记录版本。`connection.js` 启动时也会执行未应用的迁移。升级前备份 SQLite 文件；不会重建成员、用户或家族表，也不删除既有数据。
+`server/src/db/migrations/001_birthday_reminders.sql` 创建提醒表/索引，`002_grant_occurrence.sql` 为授权账本增加 intended `occurrence_date`。`schema_migrations` 记录版本，`connection.js` 启动时也会执行未应用的迁移。升级前备份 SQLite 文件；不会重建成员、用户或家族表，也不删除既有数据。每个 grant 只能绑定其授权年度的 occurrence，重试幂等；未链接的旧授权不会被猜配给其他年度。
 
 ## 调度与配置
 
@@ -57,7 +57,17 @@ BIRTHDAY_REMINDER_SEND_TIME=09:00
 
 模板须包含 `name1`（姓名）、`date2`（庆祝日期）、`thing3`（提醒节点）。消息 page 只指向成员详情；data 不含手机号、微信号、简介、openid 或 token。`touser` 只使用发起授权的 `req.user` 对应用户 openid，绝不使用 `members.user_id`。
 
-`server/src/services/birthdayCalendar.js` 用 `Intl.DateTimeFormat({timeZone:'Asia/Shanghai'})` 获取本地 Y/M/D，日历日运算用 UTC 日序号；不依赖 host local timezone，也不直接 `new Date('YYYY-MM-DD')`。默认本地 09:00 发送；当天 09:00 后启动仍可补发当天节点。
+### 小程序公开模板 ID 配置
+
+前端也需要同一个**公开**模板 ID 才能发起订阅。复制 `miniprogram/config.reminder.example.js` 为已被 git 忽略的 `miniprogram/config.reminder.local.js`，填写：
+
+```js
+module.exports = { birthdayTemplateId: '与 WX_BIRTHDAY_TEMPLATE_ID 相同的公开模板 ID' };
+```
+
+`config.reminder.js` 将该公开值传给 `config.js`；文件不存在或字段为空时保持 `templateMissing`，不会请求授权。不要在此目录填写 AppSecret、access_token、session token 或其他凭据。
+
+`server/src/services/birthdayCalendar.js` 用 `Intl.DateTimeFormat({timeZone:'Asia/Shanghai'})` 获取本地 Y/M/D，日历日运算用 UTC 日序号；不依赖 host local timezone，也不直接 `new Date('YYYY-MM-DD')`。默认本地 09:00 发送；**只可在节点自己的 Shanghai 日历日、09:00 及之后补发当天节点**。前一日或更早节点标为 `skipped_ineligible/reminder_day_passed`，绝不延迟发送。
 
 一次性运行：
 
@@ -101,7 +111,7 @@ WantedBy=timers.target
 
 ## 失败、崩溃与人工核对
 
-- 缺少 AppID/AppSecret/template 或 push disabled：不发外部请求，记录 `missing_appid/missing_appsecret/missing_template/push_disabled`。
+- 缺少 AppID/AppSecret/template 或 push disabled：不发外部请求，记录 `missing_appid/missing_appsecret/missing_template/push_disabled`。这些可证明未发请求的故障标为 `failed_retryable`；相同配置错误至少间隔 15 分钟重试，配置恢复后可继续，不形成紧密循环。
 - token/network/HTTP/WeChat errcode 分类写入 `push_attempts`；attempt 记录 wx errcode/msgid/http_status，日志只输出计数/稳定类别，绝不输出 token、AppSecret、openid 或完整消息。
 - 只有微信明确 `errcode=0` 且有 `msgid` 才将 attempt 标为 `succeeded`、reminder 标为 `sent` 并消费 grant。
 - 43101 表示 consent 假设失效，grant 置 `invalidated`，必须重新授权。

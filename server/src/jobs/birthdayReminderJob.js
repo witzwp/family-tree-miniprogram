@@ -77,7 +77,7 @@ function planOccurrencesImmediate(now, db, runtimeConfig) {
         const existing = db.prepare(`SELECT id FROM birthday_reminders WHERE user_id = ? AND member_id = ?
           AND occurrence_date = ? AND offset_days = ?`).get(member.user_id, member.id, occurrence.occurrenceDate, offset);
         if (existing && !['cancelled', 'skipped_ineligible'].includes(existing.status)) continue;
-        const grant = reminderService.grantForOccurrence(member.user_id, member.id, offset, db);
+        const grant = reminderService.grantForOccurrence(member.user_id, member.id, offset, occurrence.occurrenceDate, db);
         reminderService.upsertOccurrence(member.user_id, member, occurrence, offset,
           grant && grant.id, now, db, runtimeConfig);
         planned.push({ userId: member.user_id, memberId: member.id, occurrenceDate: occurrence.occurrenceDate, offset });
@@ -96,16 +96,25 @@ function claimDue(now, db, runtimeConfig) {
       ORDER BY r.scheduled_for_utc, r.id LIMIT 100`).all(now.toISOString());
     const claimed = [];
     for (const row of candidates) {
+      if (row.status === 'failed_retryable' && row.updated_at
+          && now.getTime() < new Date(row.updated_at).getTime() + 15 * 60 * 1000) continue;
       const occurrence = calendar.occurrenceForYear(row.birth_date, Number(row.occurrence_date.slice(0, 4)));
       const eligibility = reminderService.memberEligible(db, row.user_id, row.family_id, row.member_id,
         row.occurrence_date, row.offset_days, occurrence ? occurrence.dayNumber : -1, row.grant_id, now, runtimeConfig);
       const currentOccurrence = row.birth_date && calendar.occurrenceForYear(row.birth_date, Number(row.occurrence_date.slice(0, 4)));
       const occurrenceMatches = currentOccurrence && currentOccurrence.occurrenceDate === row.occurrence_date;
       const usableGrant = row.grant_id && db.prepare(`SELECT 1 AS ok FROM subscription_grants WHERE id = ?
-        AND user_id = ? AND family_id = ? AND member_id = ? AND offset_days = ? AND status = 'accepted' AND consumed_at IS NULL`)
-        .get(row.grant_id, row.user_id, row.family_id, row.member_id, row.offset_days);
+        AND user_id = ? AND family_id = ? AND member_id = ? AND offset_days = ? AND occurrence_date = ?
+        AND status = 'accepted' AND consumed_at IS NULL`)
+        .get(row.grant_id, row.user_id, row.family_id, row.member_id, row.offset_days, row.occurrence_date);
       const sendTime = calendar.scheduledForUtc(row.occurrence_date, row.offset_days, runtimeConfig.birthdayReminderSendTime);
       if (!eligibility.ok) {
+        if (eligibility.code === 'not_due') continue;
+        if (eligibility.status === 'failed_retryable' && row.status === 'failed_retryable'
+            && row.last_error_code === eligibility.code && row.updated_at) {
+          const nextAttempt = new Date(new Date(row.updated_at).getTime() + 15 * 60 * 1000);
+          if (now.getTime() < nextAttempt.getTime()) continue;
+        }
         db.prepare(`UPDATE birthday_reminders SET status = ?, last_error_code = ?,
           last_error_message = ?, updated_at = ? WHERE id = ? AND status IN ('scheduled', 'failed_retryable')`)
           .run(eligibility.status, eligibility.code, eligibility.message, now.toISOString(), row.id);
@@ -116,11 +125,19 @@ function claimDue(now, db, runtimeConfig) {
         AND EXISTS (SELECT 1 FROM subscription_grants g WHERE g.id = birthday_reminders.grant_id
           AND g.user_id = birthday_reminders.user_id AND g.family_id = birthday_reminders.family_id
           AND g.member_id = birthday_reminders.member_id AND g.offset_days = birthday_reminders.offset_days
+          AND g.occurrence_date = birthday_reminders.occurrence_date
           AND g.status = 'accepted' AND g.consumed_at IS NULL AND g.template_id = ?)
         AND ? = 1 AND ? = birthday_reminders.scheduled_for_utc AND ? = 1`)
-      .run(now.toISOString(), row.id, runtimeConfig.wxBirthdayTemplateId,
+      .run(now.toISOString(), row.id, runtimeConfig.wxBirthdayTemplateId || '',
         occurrenceMatches && usableGrant ? 1 : 0, sendTime, runtimeConfig.birthdayRemindersEnabled ? 1 : 0);
-      if (result.changes !== 1) continue;
+      if (result.changes !== 1) {
+        if (eligibility.ok && !runtimeConfig.wxBirthdayTemplateId) {
+          db.prepare(`UPDATE birthday_reminders SET status = 'failed_retryable', last_error_code = 'missing_template',
+            last_error_message = '缺少订阅消息模板', updated_at = ? WHERE id = ? AND status IN ('scheduled', 'failed_retryable')`)
+            .run(now.toISOString(), row.id);
+        }
+        continue;
+      }
       const attemptNo = db.prepare('SELECT COALESCE(MAX(attempt_no), 0) + 1 AS next FROM push_attempts WHERE reminder_id = ?')
         .get(row.id).next;
       db.prepare(`INSERT INTO push_attempts(reminder_id, attempt_no, status, started_at)
@@ -161,12 +178,17 @@ function persistResult(reminder, result, now, db, runtimeConfig = defaultConfig)
     if (!eligibility.ok) {
       status = eligibility.status;
       errorCode = eligibility.code;
+      if (eligibility.code === 'not_due' && result.status === 'unknown') {
+        status = 'unknown';
+        errorCode = result.code;
+      }
     }
     const updated = db.prepare(`UPDATE birthday_reminders SET status = ?, last_error_code = ?,
       last_error_message = ?, updated_at = ? WHERE id = ? AND status = 'sending'
-      AND (${ELIGIBILITY_SQL} OR ? IN ('missing_appid', 'missing_appsecret', 'missing_template', 'push_disabled'))`)
+      AND (${ELIGIBILITY_SQL} OR ? IN ('missing_appid', 'missing_appsecret', 'missing_template', 'push_disabled')
+        OR ? = 'failed_retryable')`)
       .run(status, errorCode, errorCode ? (eligibility.ok ? safeErrorMessage(result) : eligibility.message) : null,
-        now.toISOString(), reminder.id, errorCode);
+        now.toISOString(), reminder.id, errorCode, result.status);
     if (!updated.changes) return false;
     const attemptStatus = eligibility.ok ? result.status
       : ['cancelled', 'skipped_ineligible'].includes(result.status) ? 'failed_permanent' : 'unknown';
@@ -216,7 +238,7 @@ async function runOnce(now = new Date(), gateway, options = {}) {
       let result;
       try {
         if (!sender || typeof sender.sendBirthdayReminder !== 'function') {
-          result = { status: 'failed_permanent', code: 'push_disabled' };
+          result = { status: 'failed_retryable', code: 'push_disabled' };
         } else {
           result = await sender.sendBirthdayReminder(reminder, member);
         }

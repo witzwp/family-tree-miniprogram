@@ -42,7 +42,7 @@
             <text class="node-status status-{{node.latestDeliveryStatus}}">{{node.statusText}}</text>
           </view>
           <view class="node-actions">
-            <button class="node-toggle" data-id="{{item.memberId}}" data-offset="{{node.offset}}" bindtap="toggleNode">移除此节点</button>
+            <button class="node-toggle node-toggle-{{node.offset}}" data-id="{{item.memberId}}" data-member-id="{{item.memberId}}" data-offset="{{node.offset}}" bindtap="toggleNode">移除此节点</button>
             <button class="authorize-btn" data-member-id="{{item.memberId}}" data-offset="{{node.offset}}" data-occurrence-date="{{node.consentOccurrenceDate}}"
               disabled="{{!templateConfigured || !appConfigured || !pushEnabled || authorizing}}" bindtap="authorize">
               {{node.latestDeliveryStatus === 'sent' || node.latestDeliveryStatus === 'exhausted' ? '续订下一年度' : '为此节点授权'}}

@@ -13,6 +13,14 @@ function migrate(db) {
     const version = Number(file.split('_')[0]);
     if (applied.includes(version)) continue;
     const sql = fs.readFileSync(path.join(directory, file), 'utf8');
+    if (file.startsWith('002_')) {
+      const columns = db.prepare('PRAGMA table_info(subscription_grants)').all().map((column) => column.name);
+      if (columns.includes('occurrence_date')) {
+        db.prepare('INSERT OR IGNORE INTO schema_migrations(version, applied_at) VALUES (?, ?)')
+          .run(version, new Date().toISOString());
+        continue;
+      }
+    }
     db.transaction(() => {
       db.exec(sql);
       db.prepare('INSERT INTO schema_migrations(version, applied_at) VALUES (?, ?)')

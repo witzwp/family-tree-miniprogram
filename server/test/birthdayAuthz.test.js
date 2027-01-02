@@ -72,6 +72,24 @@ describe('member object-level authorization and deep links', () => {
     expect((await get(strangerToken, `/api/members/${memberId}?familyId=${otherFamilyId}`)).status).toBe(403);
   });
 
+  test('cross-family tree root returns generic 403 and relationship chains cannot leak', async () => {
+    const privateChild = (await post(strangerToken, '/api/members', {
+      familyId: otherFamilyId, name: 'Private child', fatherId: outsiderId,
+    })).body.data.id;
+    const response = await get(ownerToken, `/api/members/tree?familyId=${familyId}&rootId=${outsiderId}`);
+    expect(response.status).toBe(403);
+    expect(response.body).toEqual({ code: 403, message: '无权访问该成员', data: null });
+    expect(JSON.stringify(response.body)).not.toMatch(/Outside relation|Private child/);
+    const legitimate = await get(strangerToken, `/api/members/tree?familyId=${otherFamilyId}&rootId=${outsiderId}`);
+    expect(legitimate.status).toBe(200);
+    expect(legitimate.body.data.name).toBe('Outside relation');
+    expect(legitimate.body.data.children.map((child) => child.id)).toContain(privateChild);
+    // A corrupted cross-family relation cannot expose a node in the legitimate tree.
+    db.prepare('UPDATE members SET father_id = ? WHERE id = ?').run(memberId, privateChild);
+    const isolated = await get(strangerToken, `/api/members/tree?familyId=${otherFamilyId}&rootId=${privateChild}`);
+    expect(isolated.body.data.children).toEqual([]);
+  });
+
   test('write authorization derives member family and rejects cross-family writes', async () => {
     const update = await put(ownerToken, `/api/members/${otherMemberId}`, { familyId, name: 'stolen' });
     expect(update.status).toBe(403);

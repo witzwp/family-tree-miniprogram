@@ -108,6 +108,8 @@ function capability() {
   };
 }
 
+class ConsentConflictError extends Error {}
+
 function recordConsent(userId, input, db = defaultDb, now = new Date()) {
   if (!input || !REQUEST_ID_PATTERN.test(input.clientRequestId || '')
       || !Number.isInteger(input.offsetDays) || input.offsetDays < 0 || input.offsetDays > 30) {
@@ -127,15 +129,6 @@ function recordConsent(userId, input, db = defaultDb, now = new Date()) {
   if (!settings || !settings.enabled || !settings.offsets.includes(input.offsetDays)) {
     return { status: 409, code: 409, message: '请先开启此提醒节点', data: { consentStatus: 'off' } };
   }
-  const existing = db.prepare('SELECT * FROM subscription_grants WHERE user_id = ? AND client_request_id = ?')
-    .get(userId, input.clientRequestId);
-  if (existing) {
-    if (existing.member_id !== member.id || existing.family_id !== member.family_id
-        || existing.offset_days !== input.offsetDays) {
-      return { status: 409, code: 409, message: '授权请求编号已用于其他提醒节点', data: null };
-    }
-    return { status: 200, code: 0, message: '授权已记录', data: { grantId: existing.id, idempotent: true, consentStatus: 'subscribed-awaiting-schedule' } };
-  }
   const occurrence = calendar.nextOccurrence(member.birth_date, now);
   const requestedYear = input.occurrenceDate && calendar.parseCalendarDate(input.occurrenceDate)
     ? Number(input.occurrenceDate.slice(0, 4)) : null;
@@ -148,28 +141,58 @@ function recordConsent(userId, input, db = defaultDb, now = new Date()) {
     occurrence.occurrenceDate = expected.occurrenceDate;
     occurrence.dayNumber = expected.dayNumber;
   }
+  const reminderDay = calendar.reminderDate(requestedYear !== null ? input.occurrenceDate : occurrence.occurrenceDate, input.offsetDays);
+  if (!reminderDay || reminderDay < calendar.localDate(now).date) {
+    return { status: 409, code: 409, message: '此年度提醒日期已过，不能补授权延迟发送', data: { consentStatus: 'off' } };
+  }
   let grantId;
-  db.transaction(() => {
-    const result = db.prepare(`INSERT INTO subscription_grants
-      (user_id, family_id, member_id, offset_days, client_request_id, template_id, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, 'accepted', ?)`)
-      .run(userId, member.family_id, member.id, input.offsetDays, input.clientRequestId,
-        config.wxBirthdayTemplateId, now.toISOString());
-    grantId = Number(result.lastInsertRowid);
-    upsertOccurrence(userId, member, occurrence, input.offsetDays, grantId, now, db, config);
-  })();
+  let idempotent = false;
+  try {
+    db.transaction(() => {
+      const existing = db.prepare('SELECT * FROM subscription_grants WHERE user_id = ? AND client_request_id = ?')
+        .get(userId, input.clientRequestId);
+      if (existing) {
+        if (existing.member_id !== member.id || existing.family_id !== member.family_id
+            || existing.offset_days !== input.offsetDays
+            || (existing.occurrence_date && existing.occurrence_date !== occurrence.occurrenceDate)) {
+          throw new ConsentConflictError();
+        }
+        grantId = existing.id;
+        idempotent = true;
+      } else {
+        const result = db.prepare(`INSERT INTO subscription_grants
+          (user_id, family_id, member_id, offset_days, occurrence_date, client_request_id, template_id, status, created_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, 'accepted', ?)`)
+          .run(userId, member.family_id, member.id, input.offsetDays, occurrence.occurrenceDate,
+            input.clientRequestId, config.wxBirthdayTemplateId, now.toISOString());
+        grantId = Number(result.lastInsertRowid);
+      }
+      upsertOccurrence(userId, member, occurrence, input.offsetDays, grantId, now, db, config);
+      const linked = db.prepare('SELECT id FROM birthday_reminders WHERE grant_id = ?').get(grantId);
+      if (!linked) {
+        db.prepare("UPDATE subscription_grants SET status = 'invalidated' WHERE id = ? AND status = 'accepted'").run(grantId);
+        throw new ConsentConflictError();
+      }
+    })();
+  } catch (error) {
+    if (error instanceof ConsentConflictError) {
+      return { status: 409, code: 409, message: '授权请求编号已用于其他提醒节点或年度', data: null };
+    }
+    throw error;
+  }
   return {
-    status: 201, code: 0, message: '一次性授权已记录，不代表推送已送达',
-    data: { grantId, idempotent: false, occurrenceDate: occurrence.occurrenceDate, consentStatus: 'subscribed-awaiting-schedule' },
+    status: idempotent ? 200 : 201, code: 0, message: '一次性授权已记录，不代表推送已送达',
+    data: { grantId, idempotent, occurrenceDate: occurrence.occurrenceDate, consentStatus: 'subscribed-awaiting-schedule' },
   };
 }
 
 /** Select only a grant that has never been attached to an occurrence. */
-function grantForOccurrence(userId, memberId, offsetDays, db) {
+function grantForOccurrence(userId, memberId, offsetDays, occurrenceDate, db) {
+  if (!occurrenceDate) return null;
   return db.prepare(`SELECT g.* FROM subscription_grants g WHERE g.user_id = ? AND g.member_id = ?
-    AND g.offset_days = ? AND g.status = 'accepted'
+    AND g.offset_days = ? AND g.occurrence_date = ? AND g.status = 'accepted'
     AND NOT EXISTS (SELECT 1 FROM birthday_reminders r WHERE r.grant_id = g.id)
-    ORDER BY g.id LIMIT 1`).get(userId, memberId, offsetDays);
+    ORDER BY g.id LIMIT 1`).get(userId, memberId, offsetDays, occurrenceDate);
 }
 
 function upsertOccurrence(userId, member, occurrence, offset, grantId, now, db, runtimeConfig) {
@@ -177,16 +200,18 @@ function upsertOccurrence(userId, member, occurrence, offset, grantId, now, db, 
     AND occurrence_date = ? AND offset_days = ?`).get(userId, member.id, occurrence.occurrenceDate, offset);
   if (existing) {
     if (grantId && !existing.grant_id && !['sent', 'sending', 'unknown'].includes(existing.status)) {
-      db.prepare('UPDATE birthday_reminders SET grant_id = ? WHERE id = ? AND grant_id IS NULL').run(grantId, existing.id);
-      existing = { ...existing, grant_id: grantId };
+      const attached = db.prepare(`UPDATE birthday_reminders SET grant_id = ? WHERE id = ? AND grant_id IS NULL
+        AND EXISTS (SELECT 1 FROM subscription_grants g WHERE g.id = ? AND g.occurrence_date = birthday_reminders.occurrence_date
+          AND g.status = 'accepted' AND g.consumed_at IS NULL)`).run(grantId, existing.id, grantId);
+      if (attached.changes === 1) existing = { ...existing, grant_id: grantId };
     }
-    if (['pending_consent', 'cancelled', 'skipped_ineligible'].includes(existing.status)
-        && !(existing.status === 'pending_consent' && !existing.grant_id)) {
+    if (['pending_consent', 'cancelled', 'skipped_ineligible'].includes(existing.status)) {
       const check = memberEligible(db, userId, member.family_id, member.id, occurrence.occurrenceDate,
         offset, occurrence.dayNumber, existing.grant_id, now, runtimeConfig);
       db.prepare(`UPDATE birthday_reminders SET status = ?, last_error_code = ?, last_error_message = ?, updated_at = ? WHERE id = ?`)
-        .run(check.ok ? (existing.grant_id ? 'scheduled' : 'pending_consent') : check.status, check.ok ? null : check.code,
-          check.ok ? null : check.message, now.toISOString(), existing.id);
+        .run(check.ok || check.code === 'not_due' ? (existing.grant_id ? 'scheduled' : 'pending_consent') : check.status,
+          check.ok || check.code === 'not_due' ? null : check.code,
+          check.ok || check.code === 'not_due' ? null : check.message, now.toISOString(), existing.id);
     }
     return existing.id;
   }
@@ -196,13 +221,15 @@ function upsertOccurrence(userId, member, occurrence, offset, grantId, now, db, 
   }
   const check = memberEligible(db, userId, member.family_id, member.id, occurrence.occurrenceDate,
     offset, occurrence.dayNumber, grantId, now, runtimeConfig);
-  const status = check.ok ? (grantId ? 'scheduled' : 'pending_consent') : check.status;
+  const status = check.ok ? (grantId ? 'scheduled' : 'pending_consent')
+    : check.code === 'not_due' ? (grantId ? 'scheduled' : 'pending_consent') : check.status;
   const scheduled = calendar.scheduledForUtc(occurrence.occurrenceDate, offset, runtimeConfig.birthdayReminderSendTime);
   return Number(db.prepare(`INSERT INTO birthday_reminders
     (user_id, family_id, member_id, occurrence_date, offset_days, scheduled_for_utc, grant_id, status, last_error_code, last_error_message, created_at, updated_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
     .run(userId, member.family_id, member.id, occurrence.occurrenceDate, offset, scheduled,
-      grantId, status, check.ok ? null : check.code, check.ok ? null : check.message,
+      grantId, status, check.ok || check.code === 'not_due' ? null : check.code,
+      check.ok || check.code === 'not_due' ? null : check.message,
       now.toISOString(), now.toISOString()).lastInsertRowid);
 }
 
@@ -220,11 +247,19 @@ function memberEligible(db, userId, familyId, memberId, occurrenceDate, offset, 
   if (!settings || !settings.enabled || !settings.offsets.includes(offset)) {
     return { ok: false, status: 'cancelled', code: 'settings_disabled', message: '提醒已关闭或节点已移除' };
   }
-  if (!runtimeConfig.birthdayRemindersEnabled) return { ok: false, status: 'skipped_ineligible', code: 'push_disabled', message: '推送服务未启用' };
-  if (calendar.reminderDate(occurrenceDate, offset) < calendar.localDate(now).date
-      && occurrenceDay !== null && occurrenceDay < calendar.localDate(now).dayNumber) {
-    return { ok: false, status: 'skipped_ineligible', code: 'occurrence_passed', message: '提醒日期已过' };
+  const reminderDay = calendar.reminderDate(occurrenceDate, offset);
+  const scheduled = calendar.scheduledForUtc(occurrenceDate, offset, runtimeConfig.birthdayReminderSendTime);
+  if (!reminderDay || !scheduled) {
+    return { ok: false, status: 'skipped_ineligible', code: 'invalid_reminder_date', message: '提醒日期或发送时间无效' };
   }
+  const today = calendar.localDate(now).date;
+  if (reminderDay < today) {
+    return { ok: false, status: 'skipped_ineligible', code: 'reminder_day_passed', message: '提醒日历日已过，禁止延迟发送' };
+  }
+  if (reminderDay > today || now.getTime() < new Date(scheduled).getTime()) {
+    return { ok: false, status: 'not_due', code: 'not_due', message: '尚未到本节点的发送日期时间' };
+  }
+  if (!runtimeConfig.birthdayRemindersEnabled) return { ok: false, status: 'failed_retryable', code: 'push_disabled', message: '推送服务未启用' };
   if (grantId) {
     const grant = db.prepare(`SELECT * FROM subscription_grants WHERE id = ? AND user_id = ?
       AND family_id = ? AND member_id = ? AND offset_days = ? AND status = 'accepted' AND consumed_at IS NULL`)
@@ -235,7 +270,8 @@ function memberEligible(db, userId, familyId, memberId, occurrenceDate, offset, 
 }
 
 function latestDelivery(userId, memberId, offset, occurrenceDate, db) {
-  return db.prepare(`SELECT status, last_error_code, grant_id FROM birthday_reminders
+  return db.prepare(`SELECT status, last_error_code, grant_id,
+    (SELECT status FROM subscription_grants g WHERE g.id = birthday_reminders.grant_id) AS grant_status FROM birthday_reminders
     WHERE user_id = ? AND member_id = ? AND offset_days = ? AND occurrence_date = ?
     ORDER BY id DESC LIMIT 1`).get(userId, memberId, offset, occurrenceDate);
 }
@@ -255,8 +291,8 @@ function nodeViews(userId, member, effectiveOffsets, occurrenceDate, db) {
   const flags = capability();
   return effectiveOffsets.map((offset) => {
     const delivery = latestDelivery(userId, member.id, offset, occurrenceDate, db);
-    const grant = delivery && delivery.grant_id;
-    const freeGrant = grantForOccurrence(userId, member.id, offset, db);
+    const grant = delivery && delivery.grant_status === 'accepted' ? delivery.grant_id : null;
+    const freeGrant = grantForOccurrence(userId, member.id, offset, occurrenceDate, db);
     let latestDeliveryStatus = deliveryState(delivery, Boolean(grant || freeGrant), flags);
     const exhausted = delivery && ['sent', 'failed_permanent'].includes(delivery.status)
       && !['consent_invalid'].includes(delivery.last_error_code);
@@ -287,8 +323,8 @@ function reconcileFutureOccurrences(now, db, runtimeConfig) {
         || (['cancelled', 'skipped_ineligible'].includes(row.status) && row.grant_id)) {
       db.prepare(`UPDATE birthday_reminders SET status = ?, last_error_code = ?,
         last_error_message = ?, updated_at = ? WHERE id = ?`)
-        .run(check.ok ? 'scheduled' : check.status, check.ok ? null : check.code,
-          check.ok ? null : check.message, now.toISOString(), row.id);
+        .run(check.ok || check.code === 'not_due' ? (row.grant_id ? 'scheduled' : 'pending_consent') : check.status,
+          check.ok ? null : check.code, check.ok ? null : check.message, now.toISOString(), row.id);
     }
   }
 }

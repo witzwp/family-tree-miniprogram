@@ -16,6 +16,7 @@ function listBirthdays(userId, familyId, now = new Date(), db = defaultDb) {
     const effective = reminders.effectiveMemberSettings(userId, member, db);
     const enabled = Boolean(effective && effective.enabled && effective.offsets.length && !member.death_date);
     const offsets = enabled ? effective.offsets : [];
+    const configuredOffsets = effective ? effective.offsets : [7, 1, 0];
     const nodes = enabled ? reminders.nodeViews(userId, member, offsets, occurrence.occurrenceDate, db) : [];
     items.push({
       memberId: member.id,
@@ -28,6 +29,7 @@ function listBirthdays(userId, familyId, now = new Date(), db = defaultDb) {
       nonLeapExplanation: occurrence.observedOnFebruary28
         ? '原始生日为 2 月 29 日；非闰年所有提醒节点按 2 月 28 日计算。' : null,
       enabled,
+      configuredOffsets,
       effectiveOffsets: offsets,
       consentStatus: nodes.some((node) => node.consentStatus === 'subscribed-awaiting-schedule')
         ? 'subscribed-awaiting-schedule' : enabled ? 'pendingConsent' : 'off',

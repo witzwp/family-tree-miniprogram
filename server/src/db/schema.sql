@@ -98,6 +98,7 @@ CREATE TABLE IF NOT EXISTS subscription_grants (
   family_id         INTEGER NOT NULL REFERENCES families(id) ON DELETE CASCADE,
   member_id         INTEGER NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   offset_days       INTEGER NOT NULL CHECK (offset_days BETWEEN 0 AND 30),
+  occurrence_date   TEXT,
   client_request_id TEXT NOT NULL,
   template_id       TEXT NOT NULL,
   status            TEXT NOT NULL DEFAULT 'accepted' CHECK (status IN ('accepted', 'consumed', 'invalidated')),

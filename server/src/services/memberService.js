@@ -207,6 +207,10 @@ function getFamilyTree(familyId, userId, rootId, depth = 5) {
   }
 
   let startId = rootId ? Number(rootId) : null;
+  if (startId) {
+    const root = db.prepare('SELECT family_id FROM members WHERE id = ?').get(startId);
+    if (root && root.family_id !== famId) return { code: 403, message: '无权访问该成员', data: null };
+  }
   if (!startId) {
     const root = db.prepare(
       'SELECT id FROM members WHERE family_id = ? ORDER BY generation ASC, id ASC LIMIT 1'
@@ -218,7 +222,7 @@ function getFamilyTree(familyId, userId, rootId, depth = 5) {
   }
 
   const visited = new Set();
-  const tree = buildTree(startId, 0, depth, visited);
+  const tree = buildTree(startId, 0, depth, visited, famId);
   return { code: 0, data: tree };
 }
 
@@ -230,16 +234,16 @@ function getFamilyTree(familyId, userId, rootId, depth = 5) {
  * @param {Set<number>} visited - Visited member ids.
  * @return {Object|null}
  */
-function buildTree(memberId, currentDepth, maxDepth, visited) {
+function buildTree(memberId, currentDepth, maxDepth, visited, familyId) {
   if (currentDepth >= maxDepth || visited.has(memberId)) return null;
   visited.add(memberId);
 
-  const member = db.prepare('SELECT * FROM members WHERE id = ?').get(memberId);
+  const member = db.prepare('SELECT * FROM members WHERE id = ? AND family_id = ?').get(memberId, familyId);
   if (!member) return null;
 
   const children = db.prepare(
-    'SELECT id FROM members WHERE father_id = ? OR mother_id = ?'
-  ).all(memberId, memberId);
+    'SELECT id FROM members WHERE (father_id = ? OR mother_id = ?) AND family_id = ?'
+  ).all(memberId, memberId, familyId);
 
   return {
     id: member.id,
@@ -248,7 +252,7 @@ function buildTree(memberId, currentDepth, maxDepth, visited) {
     generation: member.generation,
     avatar: member.avatar,
     children: children
-      .map((c) => buildTree(c.id, currentDepth + 1, maxDepth, visited))
+      .map((c) => buildTree(c.id, currentDepth + 1, maxDepth, visited, familyId))
       .filter(Boolean),
   };
 }

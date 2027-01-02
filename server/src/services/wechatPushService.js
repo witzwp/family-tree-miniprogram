@@ -84,7 +84,7 @@ class WechatPushService {
 
   async sendBirthdayReminder(reminder, member) {
     const missing = this.configurationError();
-    if (missing) return { status: 'failed_permanent', code: missing, httpStatus: null };
+    if (missing) return { status: 'failed_retryable', code: missing, httpStatus: null };
     const token = await this.getAccessToken();
     if (typeof token !== 'string') return token.error;
     const url = new URL('https://api.weixin.qq.com/cgi-bin/message/subscribe/send');

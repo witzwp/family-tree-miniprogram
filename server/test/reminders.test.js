@@ -31,7 +31,9 @@ function enable(offsets = [7, 1, 0]) {
 }
 
 function consent(offsetDays, requestId = `request-${offsetDays}-abcdefgh`) {
-  return service.recordConsent(ids.userId, { memberId: ids.memberId, offsetDays, clientRequestId: requestId }, db, jan10);
+  const reminderDay = calendar.reminderDate('2027-01-15', offsetDays);
+  const now = new Date(`${reminderDay}T00:00:00Z`);
+  return service.recordConsent(ids.userId, { memberId: ids.memberId, offsetDays, clientRequestId: requestId }, db, now);
 }
 
 describe('settings inheritance and validation', () => {
@@ -115,10 +117,10 @@ describe('birthday list and one-time consent', () => {
     enable(); consent(7);
     const next = new Date('2028-01-10T00:00:00Z');
     const result = service.recordConsent(ids.userId, {
-      memberId: ids.memberId, offsetDays: 7, clientRequestId: 'annual-renewal-001', occurrenceDate: '2028-01-15',
+      memberId: ids.memberId, offsetDays: 0, clientRequestId: 'annual-renewal-001', occurrenceDate: '2028-01-15',
     }, db, next);
     expect(result.data.occurrenceDate).toBe('2028-01-15');
-    expect(db.prepare("SELECT grant_id FROM birthday_reminders WHERE occurrence_date = '2028-01-15' AND offset_days = 7").get().grant_id)
+    expect(db.prepare("SELECT grant_id FROM birthday_reminders WHERE occurrence_date = '2028-01-15' AND offset_days = 0").get().grant_id)
       .toBe(result.data.grantId);
     expect(db.prepare("SELECT COUNT(*) n FROM birthday_reminders WHERE occurrence_date = '2027-01-15' AND offset_days = 7").get().n).toBe(1);
     expect(service.recordConsent(ids.userId, {
@@ -191,10 +193,10 @@ describe('durable planning, eligibility and failure states', () => {
   });
 
   test.each([
-    [{ status: 'failed_permanent', code: 'missing_appid' }, 'failed_permanent'],
-    [{ status: 'failed_permanent', code: 'missing_appsecret' }, 'failed_permanent'],
-    [{ status: 'failed_permanent', code: 'missing_template' }, 'failed_permanent'],
-    [{ status: 'failed_permanent', code: 'push_disabled' }, 'failed_permanent'],
+    [{ status: 'failed_retryable', code: 'missing_appid' }, 'failed_retryable'],
+    [{ status: 'failed_retryable', code: 'missing_appsecret' }, 'failed_retryable'],
+    [{ status: 'failed_retryable', code: 'missing_template' }, 'failed_retryable'],
+    [{ status: 'failed_retryable', code: 'push_disabled' }, 'failed_retryable'],
     [{ status: 'failed_retryable', code: 'token_error', httpStatus: 200 }, 'failed_retryable'],
     [{ status: 'failed_permanent', code: 'wechat_errcode', wxErrcode: 40037 }, 'failed_permanent'],
   ])('persists configured gateway failure %p without consuming grant', async (result, expected) => {
@@ -219,10 +221,10 @@ describe('durable planning, eligibility and failure states', () => {
   test('disabled and re-enabled settings cancel then reuse the same annual identity without duplicate grant', () => {
     enable(); consent(7);
     const id = db.prepare('SELECT id FROM birthday_reminders').get().id;
-    service.saveSettings(ids.userId, ids.familyId, { enabled: false, offsets: [7] }, db, jan10, runtimeConfig);
+    service.saveSettings(ids.userId, ids.familyId, { enabled: false, offsets: [7] }, db, new Date('2027-01-08T00:00:00Z'), runtimeConfig);
     expect(db.prepare('SELECT status, grant_id FROM birthday_reminders').get()).toMatchObject({ status: 'cancelled', grant_id: 1 });
-    service.saveSettings(ids.userId, ids.familyId, { enabled: true, offsets: [7] }, db, jan10, runtimeConfig);
-    job.planOccurrences(jan10, db, runtimeConfig);
+    service.saveSettings(ids.userId, ids.familyId, { enabled: true, offsets: [7] }, db, new Date('2027-01-08T00:00:00Z'), runtimeConfig);
+    job.planOccurrences(new Date('2027-01-08T00:00:00Z'), db, runtimeConfig);
     expect(db.prepare('SELECT id, status, grant_id FROM birthday_reminders').get()).toMatchObject({ id, status: 'scheduled', grant_id: 1 });
     expect(db.prepare("SELECT COUNT(*) n FROM birthday_reminders WHERE occurrence_date = '2027-01-15' AND offset_days = 7").get().n).toBe(1);
   });

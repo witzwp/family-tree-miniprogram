@@ -17,6 +17,15 @@ node .claude/skills/verify-family-tree/scripts/verify-birthday.cjs
 
 机器检查：`TZ=UTC npm --prefix server test` 与 `TZ=America/Los_Angeles npm --prefix server test`。前端 consent mapping：`npm test -- --runInBand`。
 
+公开模板 ID 配置 journey（只读取 `config.reminder.example.js` 的公开字段并生成忽略文件，结束后删除）：
+
+```bash
+FACTORY_VERIFY_PORT=43877 FACTORY_VERIFY_AUTO_PORT=9428 \
+node .claude/skills/verify-family-tree/scripts/verify-birthday-consent.cjs
+```
+
+该 journey 断言 capability 三项均为 true、无运行时模板注入、显式点击调用一次 mock `requestSubscribeMessage`，并核对 grant 的 occurrence_date 与年度 reminder 相同。
+
 ## 可观察终态
 
 - 未来 30 天（含今天）有效生日按 occurrence/member id 排序；`countdownDays=0` 显示「今天」。
