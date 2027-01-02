@@ -173,6 +173,26 @@ async function main() {
   await submit.tap();
   await page.waitFor(1000);
   record('member-create-attempt', { path: (await miniProgram.currentPage()).path, data: await (await miniProgram.currentPage()).data() });
+  page = await miniProgram.reLaunch('/pages/family/tree');
+  await page.waitFor(800);
+  assert.ok(await page.$('.export-entry'), 'Merged tree must retain export entry');
+  assert.ok(await page.$('.birthday-entry'), 'Merged tree must retain birthday entry');
+  await (await page.$('.birthday-entry')).tap();
+  await page.waitFor(1000);
+  const birthdayPage = await miniProgram.currentPage();
+  const birthdayData = await birthdayPage.data();
+  assert.equal(birthdayPage.path, 'pages/birthday/index');
+  assert.equal(birthdayData.familyId, 1);
+  writeJson('merged-birthday-entry.json', { path: birthdayPage.path, familyId: birthdayData.familyId,
+    loading: birthdayData.loading, error: birthdayData.error, memberCount: (birthdayData.members || []).length });
+  await screenshot('00-merged-birthday-entry');
+  await miniProgram.reLaunch('/pages/family/tree');
+  page = await miniProgram.currentPage();
+  await page.waitFor(1500);
+  const mergedTree = await miniProgram.currentPage();
+  await (await mergedTree.$('.export-entry')).tap();
+  await page.waitFor(500);
+  record('merged-tree-entries', { exportEntry: true, birthdayEntry: true, birthdayPath: birthdayPage.path });
   page = await miniProgram.reLaunch('/pages/family/export');
   await page.waitFor(800);
   writeJson('export-page-before.json', { path: page.path, data: await page.data() });

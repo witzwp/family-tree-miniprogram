@@ -8,6 +8,7 @@
     "pages/family/select",
     "pages/family/timeline",
     "pages/family/export",
+    "pages/birthday/index",
     "pages/statistics/index",
     "pages/member/detail",
     "pages/member/add",

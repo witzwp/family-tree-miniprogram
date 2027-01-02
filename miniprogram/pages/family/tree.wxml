@@ -65,12 +65,19 @@
     >
       统计
     </view>
-    <view 
+    <view
       class="view-option {{viewMode === 'timeline' ? 'active' : ''}}"
       data-mode="timeline"
       bindtap="switchView"
     >
       时间轴
+    </view>
+    <view
+      class="view-option birthday-entry"
+      data-mode="birthday"
+      bindtap="switchView"
+    >
+      近期生日
     </view>
   </view>
 

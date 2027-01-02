@@ -140,6 +140,28 @@ describe('成员 CRUD', () => {
   });
 });
 
+describe('生日提醒 API 注册与权限', () => {
+  test('近期生日接口需要认证', async () => {
+    expect((await request(app).get(`/api/birthdays?familyId=${familyId}`)).status).toBe(401);
+    const res = await authed().get('/api/birthdays').query({ familyId });
+    expect(res.status).toBe(200);
+    expect(res.body.data.windowDays).toBe(30);
+    expect(res.body.data.timeZone).toBe('Asia/Shanghai');
+  });
+
+  test('订阅能力仅含三个布尔配置标志', async () => {
+    const res = await authed().get('/api/reminders/capability');
+    expect(res.body.data).toEqual({ templateConfigured: false, appConfigured: false, pushEnabled: false });
+  });
+
+  test('默认提醒设置关闭，非法 offsets 拒绝', async () => {
+    const settings = await authed().get('/api/reminders/settings').query({ familyId });
+    expect(settings.body.data).toMatchObject({ enabled: false, offsets: [7, 1, 0] });
+    const invalid = await authed().put('/api/reminders/settings').send({ familyId, enabled: true, offsets: [7, 7] });
+    expect(invalid.status).toBe(400);
+  });
+});
+
 describe('家族', () => {
   test('家族列表包含 memberCount', async () => {
     const res = await authed().get('/api/families');

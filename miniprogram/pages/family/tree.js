@@ -136,6 +136,12 @@ Page({
       wx.navigateTo({ url: '/pages/family/export' })
       return
     }
+    if (mode === 'birthday') {
+      wx.navigateTo({
+        url: `/pages/birthday/index?familyId=${this.data.currentFamilyId}`,
+      })
+      return
+    }
     this.setData({ viewMode: mode })
   },
 

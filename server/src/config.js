@@ -17,6 +17,9 @@ const config = {
   databasePath: path.resolve(__dirname, '..', process.env.DATABASE_PATH || './data/family-tree.db'),
   wxAppId: process.env.WX_APPID || '',
   wxAppSecret: process.env.WX_APPSECRET || '',
+  wxBirthdayTemplateId: process.env.WX_BIRTHDAY_TEMPLATE_ID || '',
+  birthdayRemindersEnabled: process.env.BIRTHDAY_REMINDERS_ENABLED === 'true',
+  birthdayReminderSendTime: process.env.BIRTHDAY_REMINDER_SEND_TIME || '09:00',
   // ⚠️ 安全风险：开发模式允许伪造登录，生产严禁开启
   devAuth: process.env.DEV_AUTH === '1' && !process.env.WX_APPSECRET,
   sessionTtlDays: parseInt(process.env.SESSION_TTL_DAYS || '30', 10),
@@ -29,5 +32,9 @@ const config = {
   exportCleanupIntervalMs: parseInt(process.env.EXPORT_CLEANUP_INTERVAL_MS || '60000', 10),
   exportMaxFileBytes: parseInt(process.env.EXPORT_MAX_FILE_BYTES || '10485760', 10),
 };
+
+if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(config.birthdayReminderSendTime)) {
+  throw new Error('BIRTHDAY_REMINDER_SEND_TIME must be HH:mm (00:00-23:59)');
+}
 
 module.exports = config;

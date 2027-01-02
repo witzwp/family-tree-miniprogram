@@ -21,6 +21,8 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/members', require('./routes/members'));
 app.use('/api/families', require('./routes/families'));
 app.use('/api/exports', require('./routes/exports'));
+app.use('/api/birthdays', require('./routes/birthdays'));
+app.use('/api/reminders', require('./routes/reminders'));
 
 app.use(notFound);
 app.use(errorHandler);
