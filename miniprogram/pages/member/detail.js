@@ -9,7 +9,7 @@ Page({
     relations: {},
     siblings: [],
     isSelf: false,
-    isFamilyMember: true,
+    isFamilyMember: false,
     currentFamilyId: null,
   },
 
@@ -46,8 +46,10 @@ Page({
 
       if (res.code === 0) {
         const { data } = res
+        const isAuthorizedMember = Boolean(data && data.familyId)
         this.setData({
           member: data,
+          isFamilyMember: isAuthorizedMember,
           relations: data.relations || {},
         })
 

@@ -1,0 +1,55 @@
+<view class="container birthday-container">
+  <view class="birthday-heading">
+    <view>
+      <view class="page-title">近期生日</view>
+      <view class="page-subtitle">Asia/Shanghai · 今天起 30 天内</view>
+    </view>
+    <button class="global-toggle" bindtap="toggleGlobal">切换默认提醒</button>
+  </view>
+
+  <view class="consent-note">
+    每个成员、每个提醒节点、每个年度都需单独点击授权。一次接受仅对应一次发送，不是三次授权，也不等于推送送达。
+  </view>
+  <view wx:if="{{!templateConfigured || !appConfigured || !pushEnabled}}" class="capability-warning">
+    {{!templateConfigured ? '消息模板未配置；' : ''}}{{!appConfigured ? '小程序推送配置不完整；' : ''}}{{!pushEnabled ? '推送服务未启用；' : ''}}当前不会真实推送。
+  </view>
+  <view wx:if="{{error}}" class="error-state">{{error}}</view>
+  <view wx:if="{{loading}}" class="loading">正在加载…</view>
+  <view wx:if="{{!loading && !error && members.length === 0}}" class="empty-state">
+    <text>未来 30 天暂无有效生日</text>
+    <text class="empty-help">出生日期缺失或无效的成员不显示倒计时，也不会进入推送队列。</text>
+  </view>
+
+  <view wx:for="{{members}}" wx:key="memberId" class="card birthday-card" data-member-id="{{item.memberId}}">
+    <view class="member-heading" data-id="{{item.memberId}}" bindtap="openMember">
+      <view>
+        <text class="member-name">{{item.name}}</text>
+        <text wx:if="{{item.isDeceased}}" class="deceased-marker">已故 · 不提供提醒授权</text>
+      </view>
+      <view class="countdown">{{item.countdownText}}</view>
+    </view>
+    <view class="occurrence">原始生日 {{item.birthDate}} · 今年 {{item.occurrenceDate}}</view>
+    <view wx:if="{{item.nonLeapExplanation}}" class="leap-note">{{item.nonLeapExplanation}}</view>
+
+    <block wx:if="{{!item.isDeceased}}">
+      <button class="member-toggle" data-id="{{item.memberId}}" data-enabled="{{item.enabled}}" bindtap="toggleMember">
+        {{item.enabled ? '关闭此成员全部提醒' : '开启此成员提醒'}}
+      </button>
+      <view wx:if="{{item.enabled}}" class="nodes">
+        <view wx:for="{{item.nodes}}" wx:for-item="node" wx:key="offset" class="reminder-node" data-offset="{{node.offset}}">
+          <view class="node-info">
+            <text class="node-title">{{node.title}}</text>
+            <text class="node-status status-{{node.latestDeliveryStatus}}">{{node.statusText}}</text>
+          </view>
+          <view class="node-actions">
+            <button class="node-toggle node-toggle-{{node.offset}}" data-id="{{item.memberId}}" data-member-id="{{item.memberId}}" data-offset="{{node.offset}}" bindtap="toggleNode">移除此节点</button>
+            <button class="authorize-btn" data-member-id="{{item.memberId}}" data-offset="{{node.offset}}" data-occurrence-date="{{node.consentOccurrenceDate}}"
+              disabled="{{!templateConfigured || !appConfigured || !pushEnabled || authorizing}}" bindtap="authorize">
+              {{node.latestDeliveryStatus === 'sent' || node.latestDeliveryStatus === 'exhausted' ? '续订下一年度' : '为此节点授权'}}
+            </button>
+          </view>
+        </view>
+      </view>
+    </block>
+  </view>
+</view>

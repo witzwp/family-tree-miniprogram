@@ -63,6 +63,7 @@ bash /Users/wizhang/factory/family-tree-miniprogram/factory/bin/verify-product.s
 - `.action-section .btn-primary` 点击，等待 `pages/register/profile`。
 - `.form-input` 输入「工厂验收成员」；页面截图与 data 必须和路径一起保存。
 - 其他特性地图中的路径只有在实际驱动、断言并留证后才标 PASS；静态阅读 WXML 不算 UI 通过。
+- 生日特性：`FACTORY_VERIFY_PORT=43872 FACTORY_VERIFY_AUTO_PORT=9422 node .claude/skills/verify-family-tree/scripts/verify-birthday.cjs`；真实页面打开近期生日、倒计时/已故/无效日期与详情路径，显式 mock 仅限 wx.login/DEV_AUTH，真实授权和送达 BLOCKED。
 
 ## Evidence
 

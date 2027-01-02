@@ -84,6 +84,12 @@
   border-bottom-color: var(--primary-color);
 }
 
+.birthday-entry {
+  flex: 1.25;
+  white-space: nowrap;
+  color: var(--primary-color);
+}
+
 .tree-view, .mindmap-view {
   height: calc(100vh - 240rpx);
 }
