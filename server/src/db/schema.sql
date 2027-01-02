@@ -107,6 +107,8 @@ CREATE TABLE IF NOT EXISTS subscription_grants (
   UNIQUE (user_id, client_request_id)
 );
 CREATE INDEX IF NOT EXISTS idx_subscription_grant_node ON subscription_grants(user_id, member_id, offset_days, status);
+CREATE INDEX IF NOT EXISTS idx_subscription_grant_occurrence
+  ON subscription_grants(user_id, member_id, offset_days, occurrence_date, status);
 
 CREATE TABLE IF NOT EXISTS birthday_reminders (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
